@@ -495,7 +495,7 @@ if __name__ == "__main__":
     # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Smart Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp')
 
     # Packing local search
-    tour_pls, items_pls = solve_packing_local_search(inst, tour_smart, items_smart, algo_type='kctsp', Kw=Kw, max_time_sec=60)
+    tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='kctsp', Kw=Kw, max_time_sec=60)
     print(f"Score KCTSP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_kctsp(tour_pls, items_pls, Kw=Kw):.2f}")
     # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp')
 

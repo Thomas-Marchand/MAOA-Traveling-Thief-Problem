@@ -13,7 +13,7 @@ Nous avons implémenté plusieurs algorithmes pour résoudre le TTP et ses varia
 3. **Smart Packing** : Algorithme de sélection d'objets basé sur un ratio profit/poids. Içi on prend en entrée un tour NN.
 4. **2-Opt** : Amélioration du tour en échangeant deux arêtes. Içi on prend en entrée un tour NN et on effectue le Smart Packing après. À noter que 2-Opt içi est basé sur la distance uniquement, le poids étant pris en compte avec le Smart Packing.
 5. **Packing Local Search (PLS)** : Amélioration du plan de collecte en testant l'ajout ou le retrait d'objets un par un. Içi on prend en entrée un tour NN + 2-Opt et un plan de collecte Smart Packing. Il termine après 1 minute ou si aucune amélioration n'est trouvée.
-6. **Simulated Annealing (SA)** : Méta-heuristique combinant modifications du tour (2-Opt) et du plan de collecte (ajout/retrait d'objets) avec un critère d'acceptation probabiliste. Içi on part d'une solution NN + 2-Opt + Smart Packing.
+6. **Simulated Annealing (SA)** : Méta-heuristique combinant modifications du tour (2-Opt) et du plan de collecte (ajout/retrait d'objets) avec un critère d'acceptation probabiliste. Içi on part d'une solution PLS.
 
 ### Exactes
 1. **PLNE avec PuLP** : Modélisation du KCTSP (Cumulative TSP with Knapsack Constraint) en PLNE et résolution avec le solveur open-source CBC via la bibliothèque PuLP. Utile pour des instances de petite taille (n < 15).
