@@ -113,7 +113,7 @@ $$
 w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
 $$
 
-    *(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
+*(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
 
 5.  **Lien Poids transporté / Arc (Linéarisation) :**
 
