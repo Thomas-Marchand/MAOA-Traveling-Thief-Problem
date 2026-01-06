@@ -81,42 +81,53 @@ $$
 **Contraintes :**
 
 1.  **Structure du cycle (TSP) :**
-    $$
-    \sum_{j \ne i} x_{ij} = 1 \quad \forall i \in N, \quad \sum_{i \ne j} x_{ij} = 1 \quad \forall j \in N
-    $$
+
+$$
+\sum_{j \ne i} x_{ij} = 1 \quad \forall i \in N, \quad \sum_{i \ne j} x_{ij} = 1 \quad \forall j \in N
+$$
 
 2.  **Élimination des sous-tours (MTZ) :**
-    $$
-    u_i - u_j + n \cdot x_{ij} \le n - 1 \quad \forall i,j \in \{1, \dots, n-1\}, i \ne j
-    $$
+
+$$
+u_i - u_j + n \cdot x_{ij} \le n - 1 \quad \forall i,j \in \{1, \dots, n-1\}, i \ne j
+$$
 
 3.  **Initialisation du poids (Départ vide) :**
+
     On suppose que le véhicule part de la ville 0 à vide.
-    $$
-    w_0 = 0
-    $$
+
+$$
+w_0 = 0
+$$
 
 4.  **Propagation du poids (Contrainte Big-M) :**
+
     Si on va de $i$ à $j$, le poids en $j$ augmente du poids des objets pris en $j$.
     Soit $W^{picked}_j = \sum_{k \in M_j} w_{jk} y_{jk}$.
-    $$
-    w_j \ge w_i + W^{picked}_j - M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
-    $$
-    $$
-    w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
-    $$
+
+$$
+w_j \ge w_i + W^{picked}_j - M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
+$$
+
+$$
+w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
+$$
+
     *(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
 
 5.  **Lien Poids transporté / Arc (Linéarisation) :**
+
     La variable de coût $f_{ij}$ doit être égale à $w_i$ si l'arc est utilisé, 0 sinon.
-    $$
-    f_{ij} \le w_i + M(1 - x_{ij}), \quad f_{ij} \ge w_i - M(1 - x_{ij}), \quad f_{ij} \le C \cdot x_{ij} \quad \forall i,j \in N, i \ne j
-    $$
+
+$$
+f_{ij} \le w_i + M(1 - x_{ij}), \quad f_{ij} \ge w_i - M(1 - x_{ij}), \quad f_{ij} \le C \cdot x_{ij} \quad \forall i,j \in N, i \ne j
+$$
 
 6.  **Capacité maximale (Sac à dos) :**
-    $$
-    w_i \le C \quad \forall i \in N
-    $$
+
+$$
+w_i \le C \quad \forall i \in N
+$$
 
 *État de l'art : Fonction objective linéaire, modélisable par PLNE.*
 
