@@ -157,7 +157,7 @@ def solve_packing_local_search(instance, tour, collected_items_list, algo_type='
     iteration_count = 0
     start_time = time.time()
     
-    while improved and iteration_count < max_time_sec:
+    while improved:
         improved = False
         iteration_count += 1
         random.shuffle(all_items_refs) # éviter les biais
@@ -530,10 +530,9 @@ if __name__ == "__main__":
     # 2-Opt + Smart Packing
     print(f"Score TTP (2-Opt(100 it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_100, items_2opt_100):.2f}")
     # print(f"Score TTP (2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_10k, items_2opt_10k):.2f}")
-    # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+    # inst.plot_solution(tour_2opt_100, items_2opt_100, title="Méthode Heuristique: 2-Opt(100 it) + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # Packing local search after 2-Opt + Smart Packing
-    # tour_pls, items_pls = solve_packing_local_search(inst, tour_smart, items_smart, algo_type='ttp', max_iter=500)
     tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='ttp', max_time_sec=60)
     print(f"Score TTP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_ttp(tour_pls, items_pls):.2f}")
     # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
