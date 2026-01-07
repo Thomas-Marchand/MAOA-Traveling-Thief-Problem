@@ -8,7 +8,6 @@ import time
 
 def solve_random_tour(instance):
     """ Random et Greedy packing """
-
     tour = list(range(instance.dimension))
     cities_to_shuffle = tour[1:]
     random.shuffle(cities_to_shuffle)
@@ -25,17 +24,17 @@ def solve_random_tour(instance):
             collected.add(it['id'])
             current_weight += it['w']
     
-    return tour, list(collected)
+    return tour, collected
 
 
 def solve_nearest_neighbor_tour(instance):
     """ Nearest Neighbor Heuristic et Greedy packing """
-
     n = instance.dimension
     unvisited = set(range(1, n))
     tour = [0]
     current_city = 0
     while unvisited:
+        print(f"NN - Remaining: {len(unvisited)}      \r", end="")
         next_city = min(unvisited, key=lambda city: instance.dist(current_city, city))
         tour.append(next_city)
         unvisited.remove(next_city)
@@ -45,15 +44,17 @@ def solve_nearest_neighbor_tour(instance):
     current_weight = 0
     all_items = []
     for node_idx, items in instance.items.items():
-        for it in items:
+        for i, it in enumerate(items):
+            print(f"Adding item: {i}/{len(items)}     \r", end="")
             all_items.append(it)
     all_items.sort(key=lambda x: x['p']/x['w'], reverse=True)
-    for it in all_items:
+    for i, it in enumerate(all_items):
+        print(f"Considering item: {i}/{len(all_items)}     \r", end="")
         if current_weight + it['w'] <= instance.capacity:
             collected.add(it['id'])
             current_weight += it['w']
     
-    return tour, list(collected)
+    return tour, collected
 
 
 def solve_smart_greedy_packing(instance, tour):
@@ -92,25 +93,27 @@ def solve_smart_greedy_packing(instance, tour):
             collected.add(it['id'])
             current_weight += it['w']
             
-    return tour, list(collected)
+    return tour, collected
 
 
 
-def solve_2opt_tour(instance, max_iterations=5000):
+def solve_2opt_tour(instance, tour, max_time_sec=60):
     """ Génère un tour avec NN puis l'améliore avec 2-Opt (décroisement des arêtes), puis applique le Smart Packing"""
-    tour, _ = solve_nearest_neighbor_tour(instance)
+    if not tour:
+        tour, _ = solve_nearest_neighbor_tour(instance)
     if tour[0] == tour[-1]: # normalement pas besoin
         tour.pop()
     
     n = len(tour)
     improved = True
     iteration = 0
+    start_time = time.time()
     # Local Search (2-Opt): on essaie d'échanger les arêtes (i, i+1) et (j, j+1) par (i, j) et (i+1, j+1)
-    while improved and iteration < max_iterations:
+    while improved:
         improved = False
         iteration += 1
-        print(f"2-Opt It {iteration}/{max_iterations}      \r", end="")
         for i in range(1, n - 1): # ville 0 fixe
+            print(f"2-Opt It {iteration:2d}, {time.time() - start_time:.1f}/{max_time_sec}s, {i:2d}/{n-2}        \r", end="")
             for j in range(i + 1, n):
                 if j - i == 1: continue # arêtes adjacentes
                 
@@ -128,6 +131,9 @@ def solve_2opt_tour(instance, max_iterations=5000):
                     improved = True
                     break # on repart du début
             if improved: break
+
+        if time.time() - start_time >= max_time_sec:
+            improved = False
 
     return solve_smart_greedy_packing(instance, tour)
 
@@ -163,7 +169,7 @@ def solve_packing_local_search(instance, tour, collected_items_list, algo_type='
         random.shuffle(all_items_refs) # éviter les biais
         
         for i, item in enumerate(all_items_refs):
-            print(f"PLS {iteration_count}it/{max_time_sec}s - Item {i+1}/{len(all_items_refs)} - Best Score: {best_score:.2f}      \r", end="")
+            print(f"PLS It {iteration_count}, {time.time() - start_time:.1f}/{max_time_sec}s - Item {i+1}/{len(all_items_refs)} - Best: {best_score:.2f}           \r", end="")
             item_id = item['id']
             original_state_in = item_id in current_collected
             
@@ -189,7 +195,7 @@ def solve_packing_local_search(instance, tour, collected_items_list, algo_type='
                 improved = False
                 break
                     
-    return tour, list(current_collected)
+    return tour, current_collected
 
 
 
@@ -250,7 +256,7 @@ def solve_with_brute_force(instance, limit_nodes=None, verbose=True, objective='
             if score > best_score:
                 best_score = score
                 best_tour = tour.copy()
-                best_items = list(selected_items)
+                best_items = selected_items.copy()
         
         tour_count += 1
         if verbose: print(f"Progress: {tour_count}/{total_tours} tours tested ({100*tour_count/total_tours:.1f}%)\r", end="")
@@ -440,12 +446,12 @@ def solve_with_sa(instance, initial_tour=None, initial_items=None, iterations=50
                 best_tour = list(tour)
                 best_collected = set(collected_set)
     print()
-    return best_tour, list(best_collected)
+    return best_tour, best_collected
 
 # MAIN
 if __name__ == "__main__":
     print("\n\n\t\t*** TTP Solver ***")
-    # FILE = "data/a5_n4.ttp"
+    FILE = "data/a5_n4.ttp"
     # FILE = "data/generated_19_10.ttp"
 
     # FILE = "data/a280_n279_bounded-strongly-corr_01.ttp"
@@ -488,7 +494,7 @@ if __name__ == "__main__":
     # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Backward Items + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp')
 
     # 2-Opt + Smart Packing
-    tour_2opt_100, items_2opt_100 = solve_2opt_tour(inst, max_iterations=100)
+    tour_2opt_100, items_2opt_100 = solve_2opt_tour(inst, tour_nn, max_time_sec=60)
     print(f"Score KCTSP (2-Opt(100 it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_100, items_2opt_100, Kw=Kw):.2f}")
     # tour_2opt_10k, items_2opt_10k = solve_2opt_tour(inst, max_iterations=10000)
     # print(f"Score KCTSP (2-Opt(10k it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
@@ -554,7 +560,7 @@ if __name__ == "__main__":
     # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
     # From Packing Local Search + 2-Opt + Smart Packing
-    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=5.0, T_end=0.001)
+    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001)
     print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 

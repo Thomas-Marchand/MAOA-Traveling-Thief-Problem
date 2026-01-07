@@ -49,7 +49,8 @@ class TTPInstance:
     def dist(self, i, j):
         """ Distance Euclidienne arrondie supérieure """
         n1, n2 = self.nodes[i], self.nodes[j]
-        return math.ceil(math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2))
+        # return math.ceil(math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2))
+        return math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2)
     
 
     def evaluate_kctsp(instance, tour, collected_items_set, Kw):
@@ -146,6 +147,9 @@ class TTPInstance:
         node_label_offset = (coord_scale * 0.07) / base_height # node number
         item_base_offset = (coord_scale * 0.06) / base_height # first item
         item_spacing = (coord_scale * 0.06) / base_height # between items
+
+        def fmt(val):
+            return f"{int(val)}" if isinstance(val, (int, float)) and val == int(val) else f"{val:.2f}"
         
         if tour: # Tour
             tour_x = [self.nodes[i][0] for i in tour] + [self.nodes[tour[0]][0]]
@@ -189,13 +193,13 @@ class TTPInstance:
                 mid_y = (start[1] + end[1]) / 2
                 
                 if limit <= 10 or full_detail: # detailed
-                    label = f"d:{dist}\nw:{acc_weight}\nv:{speed:.2f}\nt:{time_cost:.1f}"
+                    label = f"d:{fmt(dist)}\nw:{acc_weight}\nv:{speed:.2f}\nt:{time_cost:.1f}"
                     fontsize = 8
                 elif limit <= 30: # medium
-                    label = f"{dist}|{acc_weight}\n{time_cost:.1f}"
+                    label = f"{fmt(dist)}|{acc_weight}\n{time_cost:.1f}"
                     fontsize = 7
                 else: # minimal
-                    label = f"{dist}"
+                    label = f"{fmt(dist)}"
                     fontsize = 6
                 
                 ax.text(mid_x, mid_y, label, fontsize=fontsize, ha='center', bbox=dict(boxstyle='round, pad=0.3', facecolor='white', alpha=0.7, edgecolor='gray'), zorder=5)
@@ -289,9 +293,6 @@ class TTPInstance:
             total_dist += d
             total_time += d / speed_calc
         
-        def fmt(val):
-            return f"{int(val)}" if isinstance(val, (int, float)) and val == int(val) else f"{val:.2f}"
-        
         if objective == 'kctsp':
             Kw = 1.0
             total_weight_cost = 0
@@ -306,7 +307,7 @@ class TTPInstance:
                 "KCTSP Model:\n"
                 f"- Capacité Max: {int(self.capacity)} | Poids Max Porté: {int(max_weight_carried)}\n"
                 f"- Coût par Kg-Km: {Kw}\n"
-                f"- Distance Totale: {int(total_dist)}\n"
+                f"- Distance Totale: {fmt(total_dist)}\n"
                 f"- Coût Transport: Σ(distance × poids × {Kw}) = {fmt(total_weight_cost)}\n"
                 f"- SCORE = {int(total_profit)} (profits) - {fmt(total_weight_cost)} (coût) = {fmt(real_score)}"
             )
@@ -316,7 +317,7 @@ class TTPInstance:
                 f"- Capacité Max: {int(self.capacity)} | Poids Max Porté: {int(max_weight_carried)}\n"
                 f"- Vitesse: v(w) = {fmt(self.max_speed)} - w×{speed_drop:.4f}\n"
                 f"  -> Vitesse Min Atteinte: {fmt(min_speed_observed)} (limite: {fmt(self.min_speed)})\n"
-                f"- Distance Totale: {int(total_dist)}\n"
+                f"- Distance Totale: {fmt(total_dist)}\n"
                 f"- Temps Total: {fmt(total_time)} unités\n"
                 f"- Coût Temps: {fmt(total_time)} × {fmt(self.renting_ratio)} = {fmt(total_time * self.renting_ratio)}\n"
                 f"- SCORE = {int(total_profit)} (profits) - {fmt(cost)} (coût) = {fmt(real_score)}"
