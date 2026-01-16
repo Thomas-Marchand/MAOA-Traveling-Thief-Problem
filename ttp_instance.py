@@ -2,6 +2,8 @@ import math
 import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 import matplotlib.colors as mcolors
+import numpy as np
+
 
 class TTPInstance:
     def __init__(self, filepath):
@@ -49,8 +51,8 @@ class TTPInstance:
     def dist(self, i, j):
         """ Distance Euclidienne arrondie supérieure """
         n1, n2 = self.nodes[i], self.nodes[j]
-        # return math.ceil(math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2))
         return math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2)
+    
     
 
     def evaluate_kctsp(instance, tour, collected_items_set, Kw):
@@ -125,7 +127,7 @@ class TTPInstance:
         return current_profit - (total_time * self.renting_ratio)
     
 
-    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=True, objective='ttp'):
+    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=True, objective='ttp', Kw=1.0):
         """ Affiche la solution avec les paramètres demandés """
         limit = min(sub_nodes_count, len(self.nodes)) if sub_nodes_count else len(self.nodes)
         visible_nodes_indices = range(limit)
@@ -242,7 +244,7 @@ class TTPInstance:
         # Légende et Titre
         coll_set = set(collected_items) if collected_items else set()
         if objective == 'kctsp':
-            real_score = self.evaluate_kctsp(tour, coll_set, Kw=1.0)
+            real_score = self.evaluate_kctsp(tour, coll_set, Kw=Kw)
         else:  # 'ttp'
             real_score = self.evaluate_ttp(tour, coll_set)
         total_profit = sum([it['p'] for node in self.items.values() for it in node if it['id'] in coll_set])
@@ -294,7 +296,6 @@ class TTPInstance:
             total_time += d / speed_calc
         
         if objective == 'kctsp':
-            Kw = 1.0
             total_weight_cost = 0
             for k in range(len(tour)):
                 u = tour[k]

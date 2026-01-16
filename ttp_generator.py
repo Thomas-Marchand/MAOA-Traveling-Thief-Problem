@@ -22,7 +22,7 @@ class TTPGenerator:
         if mode == 'fancy': # plus uniforme
             coords = set()
             grid_cells = int(math.sqrt(n_cities) * 1.3) # nb cellules par dimension
-            print(f"Using fancy mode for city distribution: {grid_cells}x{grid_cells} grid")
+            # print(f"Using fancy mode for city distribution: {grid_cells}x{grid_cells} grid")
             cell_size = grid_size / grid_cells
             
             all_cells = [(i, j) for i in range(grid_cells) for j in range(grid_cells)]

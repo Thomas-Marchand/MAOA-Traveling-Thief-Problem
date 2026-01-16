@@ -1,0 +1,136 @@
+import math
+import random
+from ttp_instance import TTPInstance
+import itertools
+import pulp
+import time
+from ttp_algorithms import *
+
+if __name__ == "__main__":
+    print("\n\n\t\t*** TTP Solver ***")
+    # FILE = "data/a5_n4.ttp"
+    # FILE = "data/generated_19_10.ttp"
+
+    # FILE = "data/a280_n279_bounded-strongly-corr_01.ttp"
+    FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
+    # FILE = "data/a280_n2790_uncorr_10.ttp"
+
+    # FILE = "data/fnl4461_n4460_bounded-strongly-corr_01.ttp"
+    # FILE = "data/fnl4461_n22300_uncorr-similar-weights_05.ttp"
+    # FILE = "data/fnl4461_n44600_uncorr_10.ttp"
+
+    # FILE = "data/pla33810_n33809_bounded-strongly-corr_01.ttp"
+    # FILE = "data/pla33810_n169045_uncorr-similar-weights_05.ttp"
+    # FILE = "data/pla33810_n338090_uncorr_10.ttp"
+    
+    inst = TTPInstance(FILE)
+    print("Loaded",inst)
+
+
+
+
+    # 1.1: Linéaire
+    print("\n=== Résolution KCTSP (Linéaire) ===")
+
+    # Kw = 0.0001
+    # Kw = 0.01
+    Kw = 1
+
+    # Random
+    # tour_rand, items_rand = solve_random_tour(inst)
+    # print(f"Score KCTSP (aléatoire): {inst.evaluate_kctsp(tour_rand, items_rand, Kw=Kw):.2f}")
+    # print(inst.evaluate_kctsp(tour_rand, items_rand, Kw=Kw))
+    # inst.plot_solution(tour_rand, items_rand, title="Méthode Baseline: Tour Aléatoire + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # Nearest Neighbor
+    tour_nn, items_nn = solve_nearest_neighbor_tour(inst)
+    print(f"Score KCTSP (Nearest Neighbor): {inst.evaluate_kctsp(tour_nn, items_nn, Kw=Kw):.2f}")
+    # inst.plot_solution(tour_nn, items_nn, title="Méthode Heuristique: Nearest Neighbor + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # Nearest Neighbor with Backward Items
+    tour_smart, items_smart = solve_smart_greedy_packing(inst, tour_nn)
+    print(f"Score KCTSP (Nearest Neighbor + Backward Items): {inst.evaluate_kctsp(tour_smart, items_smart, Kw=Kw):.2f}")
+    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Backward Items + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # 2-Opt + Smart Packing
+    tour_2opt_100, items_2opt_100 = solve_2opt_tour(inst, tour_nn, max_time_sec=60)
+    print(f"Score KCTSP (2-Opt(100 it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_100, items_2opt_100, Kw=Kw):.2f}")
+    # tour_2opt_10k, items_2opt_10k = solve_2opt_tour(inst, max_iterations=10000)
+    # print(f"Score KCTSP (2-Opt(10k it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
+    # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Smart Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # Packing local search
+    tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='kctsp', Kw=Kw, max_time_sec=60)
+    print(f"Score KCTSP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_kctsp(tour_pls, items_pls, Kw=Kw):.2f}")
+    # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    
+    # pulp PL
+    # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='CBC', verbose=True)
+    # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
+    # print(inst.evaluate_kctsp(tour_lp, items_lp, Kw=Kw))
+    # inst.plot_solution(tour_lp, items_lp, title="Méthode Exacte: PLNE (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # brute force
+    # LIMIT_BF = 8
+    # tour_bf, items_bf = solve_with_brute_force(inst, limit_nodes=LIMIT_BF, objective='kctsp', Kw=Kw)
+    # inst.plot_solution(tour_bf, items_bf, title="Méthode Exacte: BRUTE FORCE (KCTSP)", sub_nodes_count=LIMIT_BF, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+    # exit(0)
+
+
+    # 1.2: Non-Linéaire
+    print("\n=== Résolution TTP (Non-Linéaire) ===")
+
+    # Random
+    tour_rand, items_rand = solve_random_tour(inst)
+    print(f"Score TTP (aléatoire): {inst.evaluate_ttp(tour_rand, items_rand):.2f}")
+    # inst.plot_solution(tour_rand, items_rand, title="Méthode Baseline: Tour Aléatoire + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # Nearest Neighbor
+    print(f"Score TTP (Nearest Neighbor): {inst.evaluate_ttp(tour_nn, items_nn):.2f}") # identique au KCTSP
+    # inst.plot_solution(tour_nn, items_nn, title="Méthode Heuristique: Nearest Neighbor + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # NN with smart packing
+    print(f"Score TTP (Nearest Neighbor + Smart Packing): {inst.evaluate_ttp(tour_smart, items_smart):.2f}")
+    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # 2-Opt + Smart Packing
+    print(f"Score TTP (2-Opt(100 it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_100, items_2opt_100):.2f}")
+    # print(f"Score TTP (2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_10k, items_2opt_10k):.2f}")
+    # inst.plot_solution(tour_2opt_100, items_2opt_100, title="Méthode Heuristique: 2-Opt(100 it) + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # Packing local search after 2-Opt + Smart Packing
+    tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='ttp', max_time_sec=60)
+    print(f"Score TTP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_ttp(tour_pls, items_pls):.2f}")
+    # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+
+    # Simulated Annealing
+    iterations = 10000
+    # tour_sa, items_sa = solve_with_sa(inst, iterations=iterations, T_start=100.0, T_end=0.01) # utilise tour basé sur l'ordre des indices des villes. Bon résultat mais probablement pas bien
+    # print(f"Score TTP (Simulated Annealing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_rand, items_rand, iterations=iterations, T_start=100.0, T_end=0.01)
+    # print(f"Score TTP (Simulated Annealing - from Random): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_nn, iterations=iterations, T_start=100.0, T_end=0.01)
+    # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_smart, items_smart, iterations=iterations, T_start=100.0, T_end=0.01)
+    # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_2opt_100, items_2opt_100, iterations=iterations, T_start=100.0, T_end=0.01)
+    # print(f"Score TTP (Simulated Annealing - from 2-Opt(100 it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_2opt_10k, items_2opt_10k, iterations=iterations, T_start=100.0, T_end=0.01)
+    # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+
+    # From Packing Local Search + 2-Opt + Smart Packing
+    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001)
+    print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # From nothing
+    tour_sa, items_sa = solve_with_sa(inst, iterations=iterations, T_start=2.0, T_end=0.001)
+    print(f"Score TTP (Simulated Annealing - from Scratch): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # Brute Force
+    LIMIT_BF = 8
+    # tour_bf, items_bf = solve_with_brute_force(inst, limit_nodes=LIMIT_BF)
+    # inst.plot_solution(tour_bf, items_bf, title="Méthode Exacte: BRUTE FORCE (TTP)", sub_nodes_count=LIMIT_BF)

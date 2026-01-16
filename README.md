@@ -3,11 +3,11 @@
 ---
 
 ## Exécution du code
-Le code est organisé dans plusieurs fichiers Python. Le fichier principal pour exécuter les algorithmes est `solve.py`. Vous pouvez exécuter ce fichier en ligne de commande. `pulp` est requis.
+Le code est organisé dans plusieurs fichiers Python. Le fichier principal pour exécuter les algorithmes est `main.py`. Vous pouvez exécuter ce fichier en ligne de commande. `pulp` est requis. Pour effectuer un benchmark des algorithmes, utilisez `compare_algos.py`.
 
 ## Algorithmes implémentés
 Nous avons implémenté plusieurs algorithmes pour résoudre le TTP et ses variantes :
-### Heuristiques
+### Heuristiques (Basique (Random), Glouton (NN) et Itératives (Reste))
 1. **Random** : Génération aléatoire de solution.
 2. **Nearest Neighbor (NN)** : Heuristique gloutonne basée sur le voisin le plus proche pour construire le tour.
 3. **Smart Packing** : Algorithme de sélection d'objets basé sur un ratio profit/poids. Ici on prend en entrée un tour NN.
@@ -16,7 +16,7 @@ Nous avons implémenté plusieurs algorithmes pour résoudre le TTP et ses varia
 6. **Simulated Annealing (SA)** : Méta-heuristique combinant modifications du tour (2-Opt) et du plan de collecte (ajout/retrait d'objets) avec un critère d'acceptation probabiliste. Ici on part d'une solution PLS.
 
 ### Exactes
-1. **PLNE avec PuLP** : Modélisation du KCTSP (Cumulative TSP with Knapsack Constraint) en PLNE et résolution avec le solveur open-source CBC via la bibliothèque PuLP. Utile pour des instances de petite taille (n < 15).
+1. **PLNE** : Modélisation du KCTSP (Cumulative TSP with Knapsack Constraint) en PLNE et résolution avec le solveur open-source CBC via la bibliothèque PuLP. Utile pour des instances de petite taille (n < 15). Possibilité d'utiliser Gurobi pour exécuter sur des instances plus grandes avec une licence.
 2. **Brute Force** : Recherche exhaustive de la meilleure combinaison tour + plan de collecte. Utile uniquement pour des instances très petites (n < 10).
 ---
 
@@ -52,7 +52,7 @@ $$
 
 ### 1.1 Cumulative TSP with Knapsack Constraint (KCTSP)
 
-KCTSP (*Knapsack Constrained Traveling Salesman Problem*) est une version simplifiée du TTP où le poids transporté n'affecte pas la vitesse du véhicule. L'objectif est de maximiser le profit total des objets collectés moins le coût de transport proportionnel au poids transporté et à la distance parcourue.
+KCTSP (Knapsack Constrained Traveling Salesman Problem) est une version simplifiée du TTP où le poids transporté n'affecte pas la vitesse du véhicule. L'objectif est de maximiser le profit total des objets collectés moins le coût de transport proportionnel au poids transporté et à la distance parcourue.
 
 #### Formulation PLNE
 
@@ -69,7 +69,7 @@ KCTSP (*Knapsack Constrained Traveling Salesman Problem*) est une version simpli
 *   $x_{ij} \in \{0,1\}$ : 1 si l'arc $(i,j)$ est utilisé dans le tour.
 *   $y_{ik} \in \{0,1\}$ : 1 si l'objet $k$ de la ville $i$ est collecté.
 *   $w_i \ge 0$ : Poids total accumulé dans le véhicule après avoir visité la ville $i$.
-*   $f_{ij} \ge 0$ : Poids transporté sur l'arc $(i,j)$ (égal à $w_i$ si l'arc est utilisé, 0 sinon). Utilisé pour le coût de transport.
+*   $f_{ij} \ge 0$ : Poids transporté sur l'arc $(i,j)$. (Sera égal à $w_i$ si l'arc est utilisé, 0 sinon). Elle sert à calculer le coût de transport.
 *   $u_i$ : Variable auxiliaire pour l'élimination des sous-tours (MTZ).
 
 **Fonction Objective :** Maximiser (Profit Total - Coût de Transport)
@@ -81,55 +81,33 @@ $$
 **Contraintes :**
 
 1.  **Structure du cycle (TSP) :**
-
-$$
-\sum_{j \ne i} x_{ij} = 1 \quad \forall i \in N, \quad \sum_{i \ne j} x_{ij} = 1 \quad \forall j \in N
-$$
+    $$ \sum_{j \ne i} x_{ij} = 1 \quad \forall i \in N $$
+    $$ \sum_{i \ne j} x_{ij} = 1 \quad \forall j \in N $$
 
 2.  **Élimination des sous-tours (MTZ) :**
-
-$$
-u_i - u_j + n \cdot x_{ij} \le n - 1 \quad \forall i,j \in \{1, \dots, n-1\}, i \ne j
-$$
+    $$ u_i - u_j + n \cdot x_{ij} \le n - 1 \quad \forall i,j \in \{1, \dots, n-1\}, i \ne j $$
 
 3.  **Initialisation du poids (Départ vide) :**
-
     On suppose que le véhicule part de la ville 0 à vide.
-
-$$
-w_0 = 0
-$$
+    $$ w_0 = 0 $$
 
 4.  **Propagation du poids (Contrainte Big-M) :**
-
     Si on va de $i$ à $j$, le poids en $j$ augmente du poids des objets pris en $j$.
     Soit $W^{picked}_j = \sum_{k \in M_j} w_{jk} y_{jk}$.
+    $$ w_j \ge w_i + W^{picked}_j - M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i $$
+    $$ w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i $$
+    *(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
 
-$$
-w_j \ge w_i + W^{picked}_j - M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
-$$
-
-$$
-w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i
-$$
-
-*(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
-
-5.  **Lien Poids transporté / Arc (Linéarisation) :**
-
+5.  **Lien Poids transporté / Arc (Linearisation) :**
     La variable de coût $f_{ij}$ doit être égale à $w_i$ si l'arc est utilisé, 0 sinon.
-
-$$
-f_{ij} \le w_i + M(1 - x_{ij}), \quad f_{ij} \ge w_i - M(1 - x_{ij}), \quad f_{ij} \le C \cdot x_{ij} \quad \forall i,j \in N, i \ne j
-$$
+    $$ f_{ij} \le w_i + M(1 - x_{ij}) \quad \forall i,j \in N, i \ne j $$
+    $$ f_{ij} \ge w_i - M(1 - x_{ij}) \quad \forall i,j \in N, i \ne j $$
+    $$ f_{ij} \le C \cdot x_{ij} \quad \forall i,j \in N, i \ne j $$
 
 6.  **Capacité maximale (Sac à dos) :**
+    $$ w_i \le C \quad \forall i \in N $$
 
-$$
-w_i \le C \quad \forall i \in N
-$$
-
-*État de l'art : Fonction objective linéaire, modélisable par PLNE.*
+*État de l'art : Fonction objective linéaire, modélisable par PLNE (Programmation Linéaire en Nombres Entiers).*
 
 ---
 
@@ -146,20 +124,17 @@ C'est la version standard de la littérature (CEC 2014). Ici, le poids ralentit 
 La vitesse $v$ décroît linéairement en fonction du poids. On pose la constante de décroissance $\nu = \frac{v_{max} - v_{min}}{C}$.
 
 On note $W_{\pi_i}$ le poids total accumulé dans le véhicule **après** avoir visité la ville $\pi_i$ (c'est-à-dire en quittant $\pi_i$ vers $\pi_{i+1}$) :
-
 $$
 W_{\pi_i} = \sum_{j=1}^i \sum_{k \in M_{\pi_j}} w_{\pi_j k} y_{\pi_j k}
 $$
 
 La vitesse sur l'arête $(\pi_i, \pi_{i+1})$ est :
-
 $$
 v_{\pi_i} = v_{max} - \nu \cdot W_{\pi_i}
 $$
 
 **Fonction Objective (Non-linéaire) :**
 Maximiser (Profit Total - Coût du Temps Total).
-
 $$
-\text{Max } \left( \sum_{i=1}^n \sum_{k \in M_i} p_{ik} y_{ik} \right) - K_d \left( \sum_{i=1}^{n-1} \frac{d_{\pi_i \pi_{i+1}}}{v_{max} - \nu W_{\pi_i}} + \frac{d_{\pi_n \pi_1}}{v_{max} - \nu W_{\pi_n}} \right)
+\text{Max } \left( \sum_{i=1}^n \sum_{k \in M_i} p_{ik} y_{ik} \right) - K_d \left( \sum_{i=1}^{n-1} \frac{d_{\pi_i \pi_{i+1}}}{v_{\max} - \nu W_{\pi_i}} + \frac{d_{\pi_n \pi_1}}{v_{\max} - \nu W_{\pi_n}} \right)
 $$
