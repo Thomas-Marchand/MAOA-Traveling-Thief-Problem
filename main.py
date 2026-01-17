@@ -124,13 +124,13 @@ if __name__ == "__main__":
     # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
     # From Packing Local Search + 2-Opt + Smart Packing
-    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001)
+    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
     print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
-    inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+    # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
-    # From nothing
-    tour_sa, items_sa = solve_with_sa(inst, iterations=iterations, T_start=2.0, T_end=0.001)
-    print(f"Score TTP (Simulated Annealing - from Scratch): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # From NN & PWR
+    tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
+    print(f"Score TTP (Simulated Annealing - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # Brute Force

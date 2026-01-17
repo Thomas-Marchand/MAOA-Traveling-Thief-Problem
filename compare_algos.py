@@ -26,7 +26,7 @@ TIME_CUTOFF = 1.0 # seconds (TODO: maybe don't limit algorithms to TIME_CUTOFF e
 FIXED_COUNT = 10 # Fixed dimension when varying the other
 
 # Logarithmic sampling
-SIZES = np.unique(np.logspace(np.log10(5), np.log10(300), num=15).astype(int))
+SIZES = np.unique(np.logspace(np.log10(50), np.log10(100), num=3).astype(int))
 
 DIRS = {
     "instances": "benchmark/instances",
@@ -119,11 +119,10 @@ def get_algorithms(mode):
         return score, t_total
     algos['NN+2-Opt+PLS (NN then 50/50)'] = algo_nn_2opt_pls
 
-    # 5. NN + Smart packing + SA
+    # 5. NN + SA
     def algo_nn_sa(inst):
         t_start = time.time()
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
-        _, items = ttp_algorithms.solve_smart_greedy_packing(inst, tour)
+        tour, items = ttp_algorithms.solve_nearest_neighbor_tour(inst)
         # SA runs fixed iterations
         tour, items = ttp_algorithms.solve_with_sa(
             inst, initial_tour=tour, initial_items=items,
@@ -183,7 +182,8 @@ def get_algorithms(mode):
 
 def get_instance_file(n_cities, n_items, iteration):
     """ Returns path to an instance file. Generates it if it doesn't exist """
-    max_items = max(2, int(np.ceil(n_items / (n_cities - 1)))) if n_cities > 1 else n_items
+    # max_items = max(2, int(np.ceil(n_items / (n_cities - 1)))) if n_cities > 1 else n_items
+    max_items = n_items
     filename = os.path.join(DIRS["instances"], f"inst_c{n_cities}_i{n_items}_iter{iteration}.ttp")
     if not os.path.exists(filename):
         TTPGenerator.generate_file(filename, n_cities, n_items, max_items_per_city=max_items)

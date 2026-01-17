@@ -431,16 +431,13 @@ def solve_kctsp_pulp(instance, Kw=1.0, time_limit=60, solver='CBC', verbose=True
 
 
 # Simulated Annealing (TTP, Non Linéaire içi)
-def solve_with_sa(instance, initial_tour=None, initial_items=None, iterations=5000, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
+def solve_with_sa(instance, initial_tour, initial_items=None, iterations=5000, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
     """ Simulated Annealing pour TTP (tour + packing) """
     if verbose: print(f"\n--- Lancement Simulated Annealing ({algo_type.upper()}) sur {instance.dimension} villes ---")
     
     n = instance.dimension
     
-    if initial_tour is None or len(initial_tour) != n:
-        tour = list(range(n))
-    else:
-        tour = list(initial_tour)
+    tour = list(initial_tour)
         
     all_items = []
     for node_idx, items in instance.items.items():
@@ -477,8 +474,8 @@ def solve_with_sa(instance, initial_tour=None, initial_items=None, iterations=50
         new_collected = set(collected_set)
         random_modification = random.random()
         if random_modification < 0.5: # 2-opt
-            idx1, idx2 = random.sample(range(1, n), 2) # La ville 0 reste fixe
-            new_tour[idx1], new_tour[idx2] = new_tour[idx2], new_tour[idx1]
+            idx1, idx2 = sorted(random.sample(range(1, n), 2))
+            new_tour[idx1:idx2+1] = reversed(new_tour[idx1:idx2+1])
         
         if random_modification >= 0.5 and all_items: # flip item
             item_to_flip = random.choice(all_items)
@@ -490,6 +487,7 @@ def solve_with_sa(instance, initial_tour=None, initial_items=None, iterations=50
                 current_total_weight = sum(it['w'] for it in all_items if it['id'] in new_collected)
                 if current_total_weight + item_to_flip['w'] <= instance.capacity:
                     new_collected.add(item_to_flip['id'])
+
 
         new_score = instance.evaluate_kctsp(new_tour, new_collected, Kw) if algo_type == 'kctsp' else instance.evaluate_ttp(new_tour, new_collected)
         if new_score > score or random.random() < math.exp((new_score - score) / T):
