@@ -49,7 +49,7 @@ class TTPInstance:
     
 
     def dist(self, i, j):
-        """ Distance Euclidienne arrondie supérieure """
+        """ Distance Euclidienne """
         n1, n2 = self.nodes[i], self.nodes[j]
         return math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2)
     

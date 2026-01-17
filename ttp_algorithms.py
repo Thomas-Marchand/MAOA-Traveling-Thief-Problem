@@ -26,7 +26,23 @@ def solve_random_tour(instance):
             current_weight += it['w']
     return tour, collected
 
+def nearest_neighbor_tour(instance, verbose=False):
+    """ Nearest Neighbor Heuristic """
+    n = instance.dimension
+    unvisited = set(range(1, n))
+    tour = [0]
+    current_city = 0
+    while unvisited:
+        if verbose:
+            print(f"NN - Remaining: {len(unvisited)}      \r", end="")
+        next_city = min(unvisited, key=lambda city: instance.dist(current_city, city))
+        tour.append(next_city)
+        unvisited.remove(next_city)
+        current_city = next_city
+    
+    return tour
 
+# TODO: enlever la fonction vu que son comportement est divisé en 2 fonctions, Je ne l'ai pas enlevée pour éviter de casser le code dans compare_algos.py
 def solve_nearest_neighbor_tour(instance, verbose=False):
     """ Nearest Neighbor Heuristic et Greedy packing """
     n = instance.dimension
@@ -59,6 +75,25 @@ def solve_nearest_neighbor_tour(instance, verbose=False):
     
     return tour, collected
 
+def items_by_profit_weight_ratio(instance, verbose=False):
+    """ Retourne la section des items triés par ratio profit/poids """
+    collected = set()
+    current_weight = 0
+    all_items = []
+    for node_idx, items in instance.items.items():
+        for i, it in enumerate(items):
+            if verbose:
+                print(f"Adding item: {i}/{len(items)}     \r", end="")
+            all_items.append(it)
+    all_items.sort(key=lambda x: x['p']/x['w'], reverse=True)
+    for i, it in enumerate(all_items):
+        if verbose:
+            print(f"Considering item: {i}/{len(all_items)}     \r", end="")
+        if current_weight + it['w'] <= instance.capacity:
+            collected.add(it['id'])
+            current_weight += it['w']
+
+    return collected
 
 def solve_smart_greedy_packing(instance, tour):
     """ Conserve le tour donné (ex: NN), mais optimise le sac à dos en prenant en compte la distance restante jusqu'à la fin """
@@ -100,10 +135,10 @@ def solve_smart_greedy_packing(instance, tour):
 
 
 
-def solve_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
-    """ Génère un tour avec NN puis l'améliore avec 2-Opt (décroisement des arêtes), puis applique le Smart Packing"""
+def get_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
+    """ Génère un tour avec NN puis l'améliore avec 2-Opt (décroisement des arêtes)"""
     if not tour:
-        tour, _ = solve_nearest_neighbor_tour(instance, verbose=verbose)
+        tour = nearest_neighbor_tour(instance, verbose=verbose)
     if tour[0] == tour[-1]: # normalement pas besoin
         tour.pop()
     
@@ -139,7 +174,7 @@ def solve_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
         if time.time() - start_time >= max_time_sec:
             improved = False
 
-    return solve_smart_greedy_packing(instance, tour)
+    return tour
 
 
 def solve_packing_local_search(instance, tour, collected_items_list, algo_type='ttp', Kw=None, max_time_sec=60, verbose=False):
@@ -440,11 +475,12 @@ def solve_with_sa(instance, initial_tour=None, initial_items=None, iterations=50
 
         new_tour = list(tour)
         new_collected = set(collected_set)
-        if random.random() < 0.5: # 2-opt
+        random_modification = random.random()
+        if random_modification < 0.5: # 2-opt
             idx1, idx2 = random.sample(range(1, n), 2) # La ville 0 reste fixe
             new_tour[idx1], new_tour[idx2] = new_tour[idx2], new_tour[idx1]
         
-        if random.random() < 0.5 and all_items: # flip item
+        if random_modification >= 0.5 and all_items: # flip item
             item_to_flip = random.choice(all_items)
             
             if item_to_flip['id'] in new_collected:
