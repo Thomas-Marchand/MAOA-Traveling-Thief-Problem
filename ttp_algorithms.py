@@ -42,39 +42,6 @@ def nearest_neighbor_tour(instance, verbose=False):
     
     return tour
 
-# TODO: enlever la fonction vu que son comportement est divisé en 2 fonctions, Je ne l'ai pas enlevée pour éviter de casser le code dans compare_algos.py
-def solve_nearest_neighbor_tour(instance, verbose=False):
-    """ Nearest Neighbor Heuristic et Greedy packing """
-    n = instance.dimension
-    unvisited = set(range(1, n))
-    tour = [0]
-    current_city = 0
-    while unvisited:
-        if verbose:
-            print(f"NN - Remaining: {len(unvisited)}      \r", end="")
-        next_city = min(unvisited, key=lambda city: instance.dist(current_city, city))
-        tour.append(next_city)
-        unvisited.remove(next_city)
-        current_city = next_city
-
-    collected = set()
-    current_weight = 0
-    all_items = []
-    for node_idx, items in instance.items.items():
-        for i, it in enumerate(items):
-            if verbose:
-                print(f"Adding item: {i}/{len(items)}     \r", end="")
-            all_items.append(it)
-    all_items.sort(key=lambda x: x['p']/x['w'], reverse=True)
-    for i, it in enumerate(all_items):
-        if verbose:
-            print(f"Considering item: {i}/{len(all_items)}     \r", end="")
-        if current_weight + it['w'] <= instance.capacity:
-            collected.add(it['id'])
-            current_weight += it['w']
-    
-    return tour, collected
-
 def items_by_profit_weight_ratio(instance, verbose=False):
     """ Retourne la section des items triés par ratio profit/poids """
     collected = set()
@@ -95,7 +62,7 @@ def items_by_profit_weight_ratio(instance, verbose=False):
 
     return collected
 
-def solve_smart_greedy_packing(instance, tour):
+def solve_items_dist_profit_weight_ratio(instance, tour):
     """ Conserve le tour donné (ex: NN), mais optimise le sac à dos en prenant en compte la distance restante jusqu'à la fin """
     n = len(tour)
     

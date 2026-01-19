@@ -49,16 +49,16 @@ if __name__ == "__main__":
     # inst.plot_solution(tour_nn, items_pwr, title="Méthode Heuristique: Nearest Neighbor + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # Nearest Neighbor with Backward Items
-    tour_smart, items_smart = solve_smart_greedy_packing(inst, tour_nn)
+    tour_smart, items_smart = solve_items_dist_profit_weight_ratio(inst, tour_nn)
     print(f"Score KCTSP (Nearest Neighbor + Backward Items): {inst.evaluate_kctsp(tour_smart, items_smart, Kw=Kw):.2f}")
     # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Backward Items + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # 2-Opt + Smart Packing
     tour_2opt_100 = get_2opt_tour(inst, tour_nn, max_time_sec=60)
-    _, items_2opt_100 = solve_smart_greedy_packing(inst, tour_2opt_100)
+    _, items_2opt_100 = solve_items_dist_profit_weight_ratio(inst, tour_2opt_100)
     print(f"Score KCTSP (2-Opt(100 it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_100, items_2opt_100, Kw=Kw):.2f}")
     # tour_2opt_10k = get_2opt_tour(inst, tour_2opt_100, max_time_sec=600)
-    # _, items_2opt_10k = solve_smart_greedy_packing(inst, tour_2opt_10k)
+    # _, items_2opt_10k = solve_items_dist_profit_weight_ratio(inst, tour_2opt_10k)
     # print(f"Score KCTSP (2-Opt(10k it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
     # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Smart Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 

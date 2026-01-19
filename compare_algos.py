@@ -83,22 +83,26 @@ def get_algorithms(mode):
     algos['Random'] = lambda inst: run_algo(ttp_algorithms.solve_random_tour, inst)
 
     # 2. NN
-    algos['NN'] = lambda inst: run_algo(ttp_algorithms.solve_nearest_neighbor_tour, inst)
+    def algo_nn(inst):
+        tour = ttp_algorithms.nearest_neighbor_tour(inst)
+        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        return (tour, items)
+    algos['NN'] = lambda inst: run_algo(algo_nn, inst)
 
-    # 3. NN + 2-Opt + Smart Packing
+    # 3. NN + 2-Opt + Distance P/W Ratio
     def algo_nn_2opt(inst):
         t_start = time.time()
         tour = ttp_algorithms.nearest_neighbor_tour(inst)
         elapsed = time.time() - t_start
         t_remaining = max(0.1, TIME_CUTOFF - elapsed)
         tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=t_remaining)
-        _, items = ttp_algorithms.solve_smart_greedy_packing(inst, tour)
+        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         t_total = time.time() - t_start
         score = inst.evaluate_kctsp(tour, items, Kw=KW_KCTSP) if mode == 'kctsp' else inst.evaluate_ttp(tour, items)
         return score, t_total
     algos['NN+2-Opt (NN then rest)'] = algo_nn_2opt
 
-    # 4. NN + 2-Opt + Smart Packing + PLS
+    # 4. NN + 2-Opt + Distance P/W Ratio + PLS
     def algo_nn_2opt_pls(inst):
         t_start = time.time()
         tour = ttp_algorithms.nearest_neighbor_tour(inst)
@@ -107,7 +111,7 @@ def get_algorithms(mode):
         
         time_2opt = t_remaining / 2
         tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=time_2opt)
-        _, items = ttp_algorithms.solve_smart_greedy_packing(inst, tour)
+        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
         time_pls = max(0.1, TIME_CUTOFF - elapsed)
@@ -122,7 +126,8 @@ def get_algorithms(mode):
     # 5. NN + SA
     def algo_nn_sa(inst):
         t_start = time.time()
-        tour, items = ttp_algorithms.solve_nearest_neighbor_tour(inst)
+        tour = ttp_algorithms.nearest_neighbor_tour(inst)
+        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         # SA runs fixed iterations
         tour, items = ttp_algorithms.solve_with_sa(
             inst, initial_tour=tour, initial_items=items,
@@ -143,7 +148,7 @@ def get_algorithms(mode):
         
         time_2opt = t_remaining * 0.25
         tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=time_2opt)
-        _, items = ttp_algorithms.solve_smart_greedy_packing(inst, tour)
+        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
         time_pls = max(0.1, (TIME_CUTOFF - elapsed) * 0.5)
