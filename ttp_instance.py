@@ -53,8 +53,15 @@ class TTPInstance:
         n1, n2 = self.nodes[i], self.nodes[j]
         return math.sqrt((n1[0]-n2[0])**2 + (n1[1]-n2[1])**2)
     
+    def tour_dist(self, tour):
+        """ Calculate total distance of a tour """
+        total_dist = 0.0
+        n = len(tour)
+        for i in range(n):
+            total_dist += self.dist(tour[i], tour[(i + 1) % n])
+        return total_dist
     
-
+    
     def evaluate_kctsp(instance, tour, collected_items_set, Kw):
         """ Fonction objective LINÉAIRE (KCTSP). Coût = Kw * distance * poids_porté_sur_l_arete """
         current_profit = 0

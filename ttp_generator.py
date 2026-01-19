@@ -64,7 +64,8 @@ class TTPGenerator:
         city_counts = {i: 0 for i in range(1, n_cities)} # 1 à n-1 (on saute 0)
         eligible_cities = list(range(1, n_cities))
         
-        scale_factor = max(1.0, grid_size / 200.0) # item: linear scale avec grid size
+        # scale_factor = max(1.0, grid_size / 200.0) # item: linear scale avec grid size
+        scale_factor = grid_size / 100.0 # item: linear scale avec grid size
         total_weight = 0
         
         for k in range(1, n_items + 1):
