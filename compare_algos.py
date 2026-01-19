@@ -20,7 +20,7 @@ except ImportError:
     exit(1)
 
 # --- CONFIGURATION ---
-ITERATIONS_PER_CONFIG = 10
+ITERATIONS_PER_CONFIG = 5
 KW_KCTSP = 0.0001
 TIME_CUTOFF = 1.0 # seconds (TODO: maybe don't limit algorithms to TIME_CUTOFF exactly so they get disqualified immediately if they exceed this?)
 FIXED_COUNT = 10 # Fixed dimension when varying the other
@@ -49,6 +49,7 @@ def get_algorithm_color_map():
         'NN+SA': '#c5b0d5',
         'NN+2-Opt+PLS+SA': '#c49c94',
         'PLNE': '#8c564b',
+        'PLNE Litterature': '#9467bd',
         'PLNE Gurobi': '#e377c2'
     }
 
@@ -167,6 +168,9 @@ def get_algorithms(mode):
     if mode == 'kctsp':
         # 7. PLNE (PuLP default)
         algos['PLNE'] = lambda inst: run_algo(ttp_algorithms.solve_kctsp_pulp, inst, Kw=KW_KCTSP, time_limit=TIME_CUTOFF, verbose=False)
+
+        # 7.5 PLNE Litterature
+        algos['PLNE Litterature'] = lambda inst: run_algo(ttp_algorithms.solve_kctsp_pulp_litterature, inst, Kw=KW_KCTSP, time_limit=TIME_CUTOFF, verbose=False)
         
         # 8. PLNE Gurobi
         def algo_gurobi(inst):

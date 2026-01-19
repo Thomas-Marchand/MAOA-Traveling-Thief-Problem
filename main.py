@@ -8,11 +8,11 @@ from ttp_algorithms import *
 
 if __name__ == "__main__":
     print("\n\n\t\t*** TTP Solver ***")
-    # FILE = "data/a5_n4.ttp"
+    FILE = "data/a5_n4.ttp"
     # FILE = "data/generated_19_10.ttp"
 
     # FILE = "data/a280_n279_bounded-strongly-corr_01.ttp"
-    FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
+    # FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
     # FILE = "data/a280_n2790_uncorr_10.ttp"
 
     # FILE = "data/fnl4461_n4460_bounded-strongly-corr_01.ttp"
@@ -70,9 +70,15 @@ if __name__ == "__main__":
     
     # pulp PL
     # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='CBC', verbose=True)
-    # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
-    # print(inst.evaluate_kctsp(tour_lp, items_lp, Kw=Kw))
+    tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
+    print(inst.evaluate_kctsp(tour_lp, items_lp, Kw=Kw))
     # inst.plot_solution(tour_lp, items_lp, title="Méthode Exacte: PLNE (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+
+    # pulp PL Litterature
+    # tour_lp_lit, items_lp_lit = solve_kctsp_pulp_literature(inst, Kw=Kw, time_limit=300, solver='CBC', verbose=True)
+    tour_lp_lit, items_lp_lit = solve_kctsp_pulp_literature(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
+    print(inst.evaluate_kctsp(tour_lp_lit, items_lp_lit, Kw=Kw))
+    # inst.plot_solution(tour_lp_lit, items_lp_lit, title="Méthode Exacte: PLNE Litterature (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # brute force
     # LIMIT_BF = 8

@@ -397,6 +397,194 @@ def solve_kctsp_pulp(instance, Kw=1.0, time_limit=60, solver='CBC', verbose=True
         return None, None
 
 
+
+def solve_kctsp_pulp_literature(instance, Kw=1.0, time_limit=60, solver='CBC', verbose=True):
+    """
+    Résolution KCTSP utilisant la formulation 'Time-Dependent' / Layered Graph.
+    
+    Références :
+    [1] Picard & Queyranne (1978): Formulation sur un graphe étendu en couches (Time-Expanded Graph).
+    [2] Abeledo et al. (2010): Analyse polyédrale de la formulation Picard & Queyranne.
+    
+    Cette formulation utilise des variables x[t][i][j] où 't' est la position dans le tour.
+    Pour le KCTSP, nous ajoutons des variables de flux f[t][i][j] indexées par le temps
+    pour gérer l'accumulation linéaire du poids.
+    """
+    if verbose: print(f"\n--- Lancement PLNE (Litterature / Layered Graph) ---")
+    
+    prob = pulp.LpProblem("KCTSP_Picard_Queyranne", pulp.LpMaximize)
+    n = instance.dimension
+    cities = list(range(n))
+    steps = list(range(n)) # Les étapes (steps) du tour : de 0 à n-1    t=0 : départ du dépôt.     t=n-1 : retour au dépôt.
+    
+    # --- VARIABLES ---
+    
+    # 1. Variables de chemin (Picard & Queyranne)
+    # x[t][i][j] : 1 si l'arc (i,j) est utilisé à l'étape t
+    # (on quitte i à l'étape t pour aller vers j)
+    x = pulp.LpVariable.dicts("x", (steps, cities, cities), cat='Binary')
+    
+    # 2. Variables de Flux indexées par le temps (Adaptation KCTSP)
+    # f[t][i][j] : Poids total transporté sur l'arc (i,j) à l'étape t
+    f = pulp.LpVariable.dicts("f", (steps, cities, cities), lowBound=0, upBound=instance.capacity, cat='Continuous')
+
+    # 3. Variables de collecte (Items)
+    # y[i][k] : 1 si l'item k de la ville i est collecté (Global)
+    y = {}
+    item_map = {}
+    for i in cities:
+        if i in instance.items:
+            for k_idx, item in enumerate(instance.items[i]):
+                y[(i, k_idx)] = pulp.LpVariable(f"y_{i}_{k_idx}", cat='Binary')
+                item_map[(i, k_idx)] = item
+
+    # 4. Variables auxiliaires pour lier le poids au temps
+    # w_added[t][i] : Poids récupéré à la ville i LORSQU'elle est visitée à l'étape t
+    w_added = pulp.LpVariable.dicts("w_added", (steps, cities), lowBound=0, upBound=instance.capacity, cat='Continuous')
+
+    # --- FONCTION OBJECTIVE ---
+    # Max Z = Somme(Profits) - Kw * Somme(Distance * Flux_à_l_étape_t)
+    
+    total_profit = pulp.lpSum([item_map[key]['p'] * val for key, val in y.items()])
+    
+    # Le coût est calculé explicitement sur chaque couche t
+    transport_cost = pulp.lpSum([
+        Kw * instance.dist(i, j) * f[t][i][j] 
+        for t in steps 
+        for i in cities 
+        for j in cities if i != j
+    ])
+    
+    prob += total_profit - transport_cost
+
+    # --- CONTRAINTES ---
+
+    # 1. Contraintes de Graphe en Couches (Picard & Queyranne structure)
+    
+    # Départ du dépôt à t=0
+    # On doit quitter le nœud 0 vers un nœud j à l'étape 0
+    prob += pulp.lpSum([x[0][0][j] for j in cities if j != 0]) == 1
+    
+    # Retour au dépôt à la fin (t=n-1)
+    # On doit arriver au nœud 0 depuis un nœud i à la dernière étape
+    prob += pulp.lpSum([x[n-1][i][0] for i in cities if i != 0]) == 1
+
+    # Conservation du flux du véhicule (Chemin Hamiltonien)
+    # Si on arrive à j à l'étape t-1, on doit repartir de j à l'étape t
+    for t in range(1, n):
+        for j in cities:
+            # Flux entrant à t-1 (somme des x[t-1][i][j]) == Flux sortant à t (somme des x[t][j][k])
+            flow_in_vehicle = pulp.lpSum([x[t-1][i][j] for i in cities if i != j])
+            flow_out_vehicle = pulp.lpSum([x[t][j][k] for k in cities if k != j])
+            prob += flow_in_vehicle == flow_out_vehicle
+
+    # Visite unique (sauf dépôt géré par start/end)
+    # Chaque ville i (sauf 0) doit être quittée exactement une fois sur l'ensemble des étapes
+    for i in range(1, n):
+        prob += pulp.lpSum([x[t][i][j] for t in range(n) for j in cities if j != i]) == 1
+
+    # Interdiction des boucles immédiates et arcs invalides
+    for t in steps:
+        for i in cities:
+            prob += x[t][i][i] == 0 # Pas de boucle sur soi-même
+            prob += f[t][i][i] == 0
+
+    # 2. Gestion du Poids (Flow Formulation sur Layered Graph)
+    
+    # Capacité sur l'arc : f_ijt <= C * x_ijt
+    for t in steps:
+        for i in cities:
+            for j in cities:
+                if i != j:
+                    prob += f[t][i][j] <= instance.capacity * x[t][i][j]
+
+    # Conservation du flux de poids
+    # Poids sortant de i à l'étape t = Poids entrant dans i à l'étape t-1 + Poids ajouté à i (si visité à t)
+    
+    # Pour t=0 (Départ dépôt) : Le véhicule part vide.
+    for j in cities:
+        if j != 0:
+            prob += f[0][0][j] == 0
+
+    # Pour t > 0 :
+    for t in range(1, n): # Étapes 1 à n-1
+        for i in cities:
+            # Poids qui part de i vers n'importe quel j à l'étape t
+            weight_leaving_i = pulp.lpSum([f[t][i][j] for j in cities if i != j])
+            
+            # Poids qui est arrivé à i depuis n'importe quel k à l'étape précédente
+            weight_arriving_i = pulp.lpSum([f[t-1][k][i] for k in cities if k != i])
+            
+            # Conservation : Ce qui part = Ce qui arrive + Ce qu'on ramasse ici
+            prob += weight_leaving_i == weight_arriving_i + w_added[t][i]
+
+    # 3. Liaison Collecte (Items) <-> Temps (Couches)
+    
+    # Le poids ajouté w_added[t][i] ne peut être > 0 que si on visite i à l'étape t
+    # w_added[t][i] <= Capacity * (somme des arcs sortant de i à t)
+    for t in range(n):
+        for i in cities:
+            is_visited_at_t = pulp.lpSum([x[t][i][j] for j in cities if j != i])
+            prob += w_added[t][i] <= instance.capacity * is_visited_at_t
+
+    # La somme des poids ajoutés sur toutes les étapes pour la ville i doit être égale
+    # au poids des objets qu'on a décidé de collecter (variable y)
+    for i in cities:
+        if i in instance.items:
+            weight_of_selected_items = pulp.lpSum([item_map[(i, k)]['w'] * y[(i, k)] for k in range(len(instance.items[i])) if (i, k) in y])
+            # Somme sur t de w_added[t][i]
+            prob += pulp.lpSum([w_added[t][i] for t in steps]) == weight_of_selected_items
+        else:
+            prob += pulp.lpSum([w_added[t][i] for t in steps]) == 0
+
+    # 4. Capacité Globale
+    total_weight_picked = pulp.lpSum([item_map[key]['w'] * val for key, val in y.items()])
+    prob += total_weight_picked <= instance.capacity
+
+    # --- RESOLUTION ---
+    if solver == 'GUROBI': # plus rapide
+        solver_engine = pulp.GUROBI(msg=verbose, timeLimit=time_limit)
+    elif solver == 'CPLEX':
+        solver_engine = pulp.CPLEX_CMD(msg=verbose, timeLimit=time_limit)
+    else:
+        solver_engine = pulp.PULP_CBC_CMD(msg=verbose, timeLimit=time_limit)
+    
+    prob.solve(solver_engine)
+    
+    status = pulp.LpStatus[prob.status]
+    if verbose: print(f"Status PLNE (Litterature): {status}")
+    
+    if status == 'Optimal' or status == 'Feasible':
+        # Reconstruction du tour basée sur le temps t
+        # On cherche x[0][0][j] == 1, puis x[1][j][k] == 1, etc.
+        tour = [0] * n
+        current_node = 0
+        tour[0] = 0
+        
+        for t in range(n - 1): # De 0 à n-2
+            found = False
+            for j in cities:
+                if j != current_node and pulp.value(x[t][current_node][j]) > 0.9:
+                    tour[t+1] = j
+                    current_node = j
+                    found = True
+                    break
+            if not found:
+                if verbose: print(f"Erreur reconstruction tour à l'étape {t}")
+                break
+        
+        # Reconstruction des objets
+        collected = []
+        for key, var in y.items():
+            if pulp.value(var) > 0.9:
+                collected.append(item_map[key]['id'])
+                
+        obj_val = pulp.value(prob.objective)
+        if verbose: print(f"Objective Value: {obj_val}")
+        return tour, collected
+    else:
+        return None, None
+
 # Simulated Annealing (TTP, Non Linéaire içi)
 def solve_with_sa(instance, initial_tour, initial_items=None, iterations=5000, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
     """ Simulated Annealing pour TTP (tour + packing) """
