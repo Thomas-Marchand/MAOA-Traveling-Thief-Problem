@@ -18,7 +18,7 @@ import ttp_algorithms
 ITERATIONS_PER_CONFIG = 10
 KW_KCTSP = 0.1
 TIME_CUTOFF = 10.0  # Time limit for most algorithms (timeout threshold)
-SA_SET_TIME = 1.0  # Fixed time budget for Scenario 4 (SA experiments)
+SA_SET_TIME = 0.5  # Fixed time budget for Scenario 4 (SA experiments)
 TIMEOUT_THRESHOLD = 1.1  # If algorithm takes > x times of TIME_CUTOFF, skip on larger instances
 FIXED_ITEMS_RATIO = 1 # Items = Cities * 1
 
@@ -262,33 +262,9 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
 
     # --- SCENARIO 4: SA ---
     elif scenario_id == '4.1':
-        # Cache for SA calibration - one per config size
-        sa_calibration_cache = {}
-        
         def calc_score(inst, t, i):
             if mode == 'kctsp': return inst.evaluate_kctsp(t, i, Kw=KW_KCTSP)
             return inst.evaluate_ttp(t, i)
-
-        def calibrate_sa_iterations(inst, tour, items, time_budget, mode):
-            """Run SA with different iteration counts to find optimal fit for time budget"""
-            test_iterations = [500, 1500, 3000]
-            timings = []
-            
-            for test_iter in test_iterations:
-                s = time.time()
-                ttp_algorithms.solve_with_sa(inst, tour[:], list(items), iterations=test_iter, algo_type=mode, Kw=KW_KCTSP, verbose=False)
-                elapsed = time.time() - s
-                timings.append(elapsed)
-                if elapsed > time_budget * 1.2:  # Stop if we're way over
-                    break
-            
-            # Estimate iterations for target time
-            if len(timings) > 0:
-                avg_time_per_iter = sum(timings) / sum(test_iterations[:len(timings)])
-                target_iterations = int(time_budget / (avg_time_per_iter * 1.1))  # 1.1 safety margin
-                result = max(100, min(target_iterations, 10000000))  # Clamp
-                return result
-            return 1000  # Fallback
 
         def run_sa(inst, setup):
             s = time.time()
@@ -310,28 +286,13 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 rem = max(0.1, (SA_SET_TIME - (time.time() - s)) * 0.3)
                 t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
             
-            # SA with calibrated iterations
+            # SA with time budget (calibration handled inside solve_with_sa)
             time_used = time.time() - s
-            sa_budget = max(0.5, SA_SET_TIME - time_used)
+            sa_budget = max(0.01, SA_SET_TIME - time_used)  # Minimum 10ms to avoid edge cases
             
-            # Use cached calibration if available for this instance size
-            cache_key = (inst.dimension, setup)
-            if cache_key not in sa_calibration_cache:
-                iterations = calibrate_sa_iterations(inst, t, items, sa_budget, mode)
-                sa_calibration_cache[cache_key] = iterations
-                print(f"        SA calibration for {inst.dimension} cities: {sa_budget:.2f}s budget -> {iterations} iterations", flush=True)
-            else:
-                iterations = sa_calibration_cache[cache_key]
+            t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), max_time_sec=sa_budget, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             
-            sa_start = time.time()
-            t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), iterations=iterations, algo_type=mode, Kw=KW_KCTSP, verbose=False)
-            
-            # Enforce time limit
-            total_time = time.time() - s
-            if total_time > SA_SET_TIME * 1.1:  # Allow 10% overrun
-                total_time = SA_SET_TIME
-            
-            return calc_score(inst, t, items), total_time
+            return calc_score(inst, t, items), time.time() - s
 
         algos['Simulated Annealing (Pure)'] = lambda i: run_sa(i, 'Random')
         algos['NN -> Dist P/W -> SA'] = lambda i: run_sa(i, 'NN_distpw')
@@ -390,7 +351,15 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             return calc_score(inst, t, i), time.time() - s
         algos['NN -> Dist P/W -> SA'] = run_sa
 
-        # Pure SA for xlarge only (simple baseline)
+        # Pure SA (1 second time budget)
+        def run_pure_sa_1s(inst):
+            s = time.time()
+            t, items = ttp_algorithms.solve_random_tour(inst)
+            t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), max_time_sec=1.0, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+            return calc_score(inst, t, items), time.time() - s
+        algos['SA (1s)'] = run_pure_sa_1s
+
+        # Pure SA for xlarge only (simple baseline with iterations)
         if scenario_id == '5.1_xlarge':
             def run_pure_sa(inst):
                 s = time.time()
@@ -615,9 +584,10 @@ def get_styling(algo_name, scenario_id):
             'NN -> 2Opt -> Dist P/W': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
             'NN -> Dist P/W -> PLS': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
             'NN -> Dist P/W -> SA': ('#9467bd', ':', 'v'),  # Purple, dotted, triangle down
+            'SA (1s)': ('#e377c2', '--', 'p'),  # Pink, dashed, pentagon
             'SA (1000 iter)': ('#8c564b', '--', '*'),  # Brown, dashed, star
             'ALL Combined': ('#000000', '-', 'P'),  # Black, solid, plus (filled)
-            'PLNE (Gurobi)': ('#e377c2', '-', 'h'),  # Pink, solid, hexagon
+            'PLNE (Gurobi)': ('#bcbd22', '-', 'h'),  # Yellow-green, solid, hexagon
         }
     
     else:

@@ -8,11 +8,11 @@ from ttp_algorithms import *
 
 if __name__ == "__main__":
     print("\n\n\t\t*** TTP Solver ***")
-    FILE = "data/a5_n4.ttp"
+    # FILE = "data/a5_n4.ttp"
     # FILE = "data/generated_19_10.ttp"
 
     # FILE = "data/a280_n279_bounded-strongly-corr_01.ttp"
-    # FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
+    FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
     # FILE = "data/a280_n2790_uncorr_10.ttp"
 
     # FILE = "data/fnl4461_n4460_bounded-strongly-corr_01.ttp"
@@ -48,19 +48,19 @@ if __name__ == "__main__":
     print(f"Score KCTSP (Nearest Neighbor): {inst.evaluate_kctsp(tour_nn, items_pwr, Kw=Kw):.2f}")
     # inst.plot_solution(tour_nn, items_pwr, title="Méthode Heuristique: Nearest Neighbor + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
-    # Nearest Neighbor with Backward Items
+    # Nearest Neighbor with Dist P/W Packing
     tour_smart, items_smart = solve_items_dist_profit_weight_ratio(inst, tour_nn)
-    print(f"Score KCTSP (Nearest Neighbor + Backward Items): {inst.evaluate_kctsp(tour_smart, items_smart, Kw=Kw):.2f}")
-    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Backward Items + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+    print(f"Score KCTSP (Nearest Neighbor + Dist P/W Packing): {inst.evaluate_kctsp(tour_smart, items_smart, Kw=Kw):.2f}")
+    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Dist P/W Packing + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
-    # 2-Opt + Smart Packing
+    # 2-Opt + Dist P/W Packing
     tour_2opt_100 = get_2opt_tour(inst, tour_nn, max_time_sec=60)
     _, items_2opt_100 = solve_items_dist_profit_weight_ratio(inst, tour_2opt_100)
-    print(f"Score KCTSP (2-Opt(100 it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_100, items_2opt_100, Kw=Kw):.2f}")
+    print(f"Score KCTSP (2-Opt(100 it) + Dist P/W Packing): {inst.evaluate_kctsp(tour_2opt_100, items_2opt_100, Kw=Kw):.2f}")
     # tour_2opt_10k = get_2opt_tour(inst, tour_2opt_100, max_time_sec=600)
     # _, items_2opt_10k = solve_items_dist_profit_weight_ratio(inst, tour_2opt_10k)
-    # print(f"Score KCTSP (2-Opt(10k it) + Smart Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
-    # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Smart Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+    # print(f"Score KCTSP (2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
+    # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Dist P/W Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # Packing local search
     tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='kctsp', Kw=Kw, max_time_sec=60)
@@ -70,14 +70,14 @@ if __name__ == "__main__":
     
     # pulp PL
     # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='CBC', verbose=True)
-    tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
-    print(inst.evaluate_kctsp(tour_lp, items_lp, Kw=Kw))
+    # tour_lp, items_lp = solve_kctsp_pulp(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
+    # print(inst.evaluate_kctsp(tour_lp, items_lp, Kw=Kw))
     # inst.plot_solution(tour_lp, items_lp, title="Méthode Exacte: PLNE (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # pulp PL Litterature
     # tour_lp_lit, items_lp_lit = solve_kctsp_pulp_literature(inst, Kw=Kw, time_limit=300, solver='CBC', verbose=True)
-    tour_lp_lit, items_lp_lit = solve_kctsp_pulp_literature(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
-    print(inst.evaluate_kctsp(tour_lp_lit, items_lp_lit, Kw=Kw))
+    # tour_lp_lit, items_lp_lit = solve_kctsp_pulp_literature(inst, Kw=Kw, time_limit=300, solver='GUROBI', verbose=True)
+    # print(inst.evaluate_kctsp(tour_lp_lit, items_lp_lit, Kw=Kw))
     # inst.plot_solution(tour_lp_lit, items_lp_lit, title="Méthode Exacte: PLNE Litterature (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     # brute force
@@ -99,16 +99,16 @@ if __name__ == "__main__":
     print(f"Score TTP (Nearest Neighbor): {inst.evaluate_ttp(tour_nn, items_pwr):.2f}") # identique au KCTSP
     # inst.plot_solution(tour_nn, items_pwr, title="Méthode Heuristique: Nearest Neighbor + Packing Glouton", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
-    # NN with smart packing
-    print(f"Score TTP (Nearest Neighbor + Smart Packing): {inst.evaluate_ttp(tour_smart, items_smart):.2f}")
-    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+    # NN with Dist P/W Packing
+    print(f"Score TTP (Nearest Neighbor + Dist P/W Packing): {inst.evaluate_ttp(tour_smart, items_smart):.2f}")
+    # inst.plot_solution(tour_smart, items_smart, title="Méthode Heuristique: Nearest Neighbor + Dist P/W Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
-    # 2-Opt + Smart Packing
-    print(f"Score TTP (2-Opt(100 it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_100, items_2opt_100):.2f}")
-    # print(f"Score TTP (2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_2opt_10k, items_2opt_10k):.2f}")
-    # inst.plot_solution(tour_2opt_100, items_2opt_100, title="Méthode Heuristique: 2-Opt(100 it) + Smart Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+    # 2-Opt + Dist P/W Packing
+    print(f"Score TTP (2-Opt(100 it) + Dist P/W Packing): {inst.evaluate_ttp(tour_2opt_100, items_2opt_100):.2f}")
+    # print(f"Score TTP (2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_ttp(tour_2opt_10k, items_2opt_10k):.2f}")
+    # inst.plot_solution(tour_2opt_100, items_2opt_100, title="Méthode Heuristique: 2-Opt(100 it) + Dist P/W Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
-    # Packing local search after 2-Opt + Smart Packing
+    # Packing local search after 2-Opt + Dist P/W Packing
     tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='ttp', max_time_sec=60)
     print(f"Score TTP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_ttp(tour_pls, items_pls):.2f}")
     # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
@@ -123,21 +123,29 @@ if __name__ == "__main__":
     # tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, iterations=iterations, T_start=100.0, T_end=0.01)
     # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # tour_sa, items_sa = solve_with_sa(inst, tour_smart, items_smart, iterations=iterations, T_start=100.0, T_end=0.01)
-    # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # tour_sa, items_sa = solve_with_sa(inst, tour_2opt_100, items_2opt_100, iterations=iterations, T_start=100.0, T_end=0.01)
-    # print(f"Score TTP (Simulated Annealing - from 2-Opt(100 it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # print(f"Score TTP (Simulated Annealing - from 2-Opt(100 it) + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # tour_sa, items_sa = solve_with_sa(inst, tour_2opt_10k, items_2opt_10k, iterations=iterations, T_start=100.0, T_end=0.01)
-    # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Smart Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
-    # From Packing Local Search + 2-Opt + Smart Packing
-    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
-    print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # From Packing Local Search + 2-Opt + Dist P/W Packing
+    # tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
+    # print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # From NN & PWR
-    tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
-    print(f"Score TTP (Simulated Annealing - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
+    # print(f"Score TTP (Simulated Annealing - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
+
+    # new SA with 1s budget
+    tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, max_time_sec=1.0, algo_type='ttp', verbose=True)
+    print(f"Score TTP (Simulated Annealing 1s - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+
+    # new SA with 1s budget from packing local search + 2-opt + Dist P/W Packing
+    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, max_time_sec=1.0, algo_type='ttp', verbose=True)
+    print(f"Score TTP (Simulated Annealing 1s - from Packing Local Search + 2-Opt + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
     # Brute Force
     LIMIT_BF = 8

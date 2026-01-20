@@ -585,13 +585,23 @@ def solve_kctsp_pulp_literature(instance, Kw=1.0, time_limit=60, solver='CBC', v
     else:
         return None, None
 
-# Simulated Annealing (TTP, Non Linéaire içi)
-def solve_with_sa(instance, initial_tour, initial_items=None, iterations=5000, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
-    """ Simulated Annealing pour TTP (tour + packing) """
+# Simulated Annealing
+def solve_with_sa(instance, initial_tour, initial_items=None, iterations=None, max_time_sec=None, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
+    """ 
+    Simulated Annealing pour TTP (tour + packing)
+    
+    Args:
+        iterations: Fixed number of iterations (old)
+        max_time_sec: Time budget in seconds (overrides iterations)
+    """
     if verbose: print(f"\n--- Lancement Simulated Annealing ({algo_type.upper()}) sur {instance.dimension} villes ---")
     
-    n = instance.dimension
+    # mode
+    time_based = max_time_sec is not None
+    if not time_based and iterations is None:
+        raise ValueError("Must provide either 'iterations' or 'max_time_sec'")
     
+    n = instance.dimension
     tour = list(initial_tour)
         
     all_items = []
@@ -616,14 +626,57 @@ def solve_with_sa(instance, initial_tour, initial_items=None, iterations=5000, T
     best_collected = set(collected_set)
     best_score = score
     
-    # Paramètres SA avec température dynamique
-    # Log scale schedule: T = T_start * (T_end/T_start)^(i/iterations)
+    start_time = time.time()
+    iteration = 0
     
-    if verbose: print(f"(Score Initial: {score:.2f}, T schedule: {T_start} -> {T_end}, {iterations} iterations)")
+    # Estimating iteration count
+    if time_based:
+        calibration_start = time.time()
+        for _ in range(2): # 2 calibration iterations
+            new_tour = list(tour)
+            new_collected = set(collected_set)
+            idx1, idx2 = sorted(random.sample(range(1, n), 2))
+            new_tour[idx1:idx2+1] = reversed(new_tour[idx1:idx2+1])
+            if all_items:
+                item_to_flip = random.choice(all_items)
+                current_total_weight = sum(it['w'] for it in all_items if it['id'] in new_collected)
+                if item_to_flip['id'] not in new_collected and current_total_weight + item_to_flip['w'] <= instance.capacity:
+                    new_collected.add(item_to_flip['id'])
+            new_score = instance.evaluate_kctsp(new_tour, new_collected, Kw) if algo_type == 'kctsp' else instance.evaluate_ttp(new_tour, new_collected)
+        
+        calibration_time = time.time() - calibration_start
+        avg_iter_time = calibration_time / 2
+        # based on remaining time after calibration
+        remaining_time = max_time_sec - calibration_time
+        estimated_iterations = int(remaining_time / avg_iter_time)
+        estimated_iterations = max(1, estimated_iterations) # > 1 iteration
+        
+        if verbose: 
+            print(f"(Score Initial: {score:.2f}, Time budget: {max_time_sec:.2f}s, Estimated iterations: {estimated_iterations}, Avg iter time: {avg_iter_time*1000:.2f}ms)")
+    else:
+        estimated_iterations = iterations
+        if verbose: 
+            print(f"(Score Initial: {score:.2f}, T schedule: {T_start} -> {T_end}, {iterations} iterations)")
     
-    for i in range(iterations):
-        T = T_start * (T_end / T_start) ** (i / iterations)
-        if verbose: print(f"It {i+1}/{iterations} - T={T:.4f} - Current Score: {score:.2f} - Best Score: {best_score:.2f}      \r", end="")
+    # Main SA loop
+    while True:
+        if time_based:
+            elapsed = time.time() - start_time
+            if elapsed >= max_time_sec:
+                break
+            progress = elapsed / max_time_sec
+        else:
+            if iteration >= iterations:
+                break
+            progress = iteration / iterations
+        
+        T = T_start * (T_end / T_start) ** progress
+        
+        if verbose and iteration % max(1, estimated_iterations // 20) == 0: # Prints 20 times
+            if time_based:
+                print(f"It {iteration} - {elapsed:.2f}/{max_time_sec:.2f}s - T={T:.4f} - Current: {score:.2f} - Best: {best_score:.2f}      \r", end="")
+            else:
+                print(f"It {iteration+1}/{iterations} - T={T:.4f} - Current Score: {score:.2f} - Best Score: {best_score:.2f}      \r", end="")
 
         new_tour = list(tour)
         new_collected = set(collected_set)
@@ -653,6 +706,13 @@ def solve_with_sa(instance, initial_tour, initial_items=None, iterations=5000, T
                 best_score = score
                 best_tour = list(tour)
                 best_collected = set(collected_set)
+        
+        iteration += 1
+    
     if verbose:
-        print()
+        if time_based:
+            print(f"\nCompleted {iteration} iterations in {time.time() - start_time:.2f}s")
+        else:
+            print()
+    
     return best_tour, best_collected
