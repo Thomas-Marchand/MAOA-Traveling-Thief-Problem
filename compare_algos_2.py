@@ -133,6 +133,20 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Nearest Neighbor'] = nn_algo
+            
+            def strip_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.strip_tour(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Strip'] = strip_algo
+            
+            def z_order_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.z_order_curve_tour(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Z-Order'] = z_order_algo
         
         # 1.2 Impact on 2-Opt
         elif scenario_id == '1.2':
@@ -150,6 +164,20 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 return dist, time.time() - s
             algos['Nearest Neighbor'] = nn_algo
             
+            def strip_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.strip_tour(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Strip'] = strip_algo
+            
+            def z_order_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.z_order_curve_tour(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Z-Order'] = z_order_algo
+            
             def random_2opt(inst):
                 s = time.time()
                 t, _ = ttp_algorithms.solve_random_tour(inst)
@@ -165,6 +193,22 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Nearest Neighbor -> 2-Opt'] = nn_2opt
+
+            def strip_2opt(inst):
+                s = time.time()
+                t = ttp_algorithms.strip_tour(inst)
+                rem = max(0.01, TIME_CUTOFF - (time.time() - s))
+                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                return inst.tour_dist(t), time.time() - s
+            algos['Strip -> 2-Opt'] = strip_2opt
+
+            def z_order_2opt(inst):
+                s = time.time()
+                t = ttp_algorithms.z_order_curve_tour(inst)
+                rem = max(0.01, TIME_CUTOFF - (time.time() - s))
+                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                return inst.tour_dist(t), time.time() - s
+            algos['Z-Order -> 2-Opt'] = z_order_2opt
 
     # --- SCENARIO 2: Item Selection ---
     elif scenario_id.startswith('2'):
@@ -194,6 +238,12 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             def get_nn_2opt(x): return ttp_algorithms.get_2opt_tour(x, ttp_algorithms.nearest_neighbor_tour(x), max_time_sec=TIME_CUTOFF/2)
             algos['NN -> 2Opt -> P/W'] = lambda i: run_strat(i, get_nn_2opt, 'pw')
             algos['NN -> 2Opt -> Dist P/W'] = lambda i: run_strat(i, get_nn_2opt, 'distpw')
+
+            algos['Strip -> P/W'] = lambda i: run_strat(i, ttp_algorithms.strip_tour, 'pw')
+            algos['Strip -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.strip_tour, 'distpw')
+            
+            algos['Z-Order -> P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'pw')
+            algos['Z-Order -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'distpw')
 
         # 2.2 PLS Impact
         elif scenario_id == '2.2':
@@ -236,6 +286,37 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             algos['NN -> No Items -> PLS'] = lambda i: run_pls_chain(i, 'none')
             algos['NN -> P/W -> PLS'] = lambda i: run_pls_chain(i, 'pw')
             algos['NN -> Dist P/W -> PLS'] = lambda i: run_pls_chain(i, 'distpw')
+
+            def run_pls_chain_strip(inst, item_strategy):
+                s = time.time()
+                t = ttp_algorithms.strip_tour(inst)
+                items = set()
+                
+                if item_strategy == 'pw':
+                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                elif item_strategy == 'distpw':
+                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                
+                rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
+                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                return calc_score(inst, t, items), time.time() - s
+
+            def run_pls_chain_z_order(inst, item_strategy):
+                s = time.time()
+                t = ttp_algorithms.z_order_curve_tour(inst)
+                items = set()
+                
+                if item_strategy == 'pw':
+                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                elif item_strategy == 'distpw':
+                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                
+                rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
+                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                return calc_score(inst, t, items), time.time() - s
+            
+            algos['Strip -> Dist P/W -> PLS'] = lambda i: run_pls_chain_strip(i, 'distpw')
+            algos['Z-Order -> Dist P/W -> PLS'] = lambda i: run_pls_chain_z_order(i, 'distpw')
 
     # --- SCENARIO 3: PLNE ---
     elif scenario_id == '3.1':
@@ -327,6 +408,20 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
             return calc_score(inst, t, items), time.time() - s
         algos['NN -> Dist P/W'] = nn_distpw
+
+        def strip_distpw(inst):
+            s = time.time()
+            t = ttp_algorithms.strip_tour(inst)
+            _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            return calc_score(inst, t, items), time.time() - s
+        algos['Strip -> Dist P/W'] = strip_distpw
+
+        def z_order_distpw(inst):
+            s = time.time()
+            t = ttp_algorithms.z_order_curve_tour(inst)
+            _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            return calc_score(inst, t, items), time.time() - s
+        algos['Z-Order -> Dist P/W'] = z_order_distpw
 
         def run_opt(inst):
             s = time.time()
@@ -523,15 +618,24 @@ def get_styling(algo_name, scenario_id):
         styles = {
             'Random': ('#1f77b4', '-', 'o'),  # Blue, solid, circle
             'Nearest Neighbor': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
+            'Strip': ('#9467bd', '-', 'D'),  # Purple, solid, diamond
+            'Z-Order': ('#8c564b', '--', 'p'),  # Brown, dashed, pentagon
         }
     
     # Scenario 1.2: Impact of 2-Opt
     elif scenario_id == '1.2':
         styles = {
-            'Random': ('#1f77b4', '-', 'o'),  # Blue, solid, circle
-            'Nearest Neighbor': ('#ff7f0e', '-', 's'),  # Orange, solid, square
-            'Random -> 2-Opt': ('#2ca02c', '--', '^'),  # Green, dashed, triangle up
-            'Nearest Neighbor -> 2-Opt': ('#d62728', '--', 'v'),  # Red, dashed, triangle down
+            'Random':                    ('#1f77b4', '-', 'o'),   # Deep Blue
+            'Random -> 2-Opt':           ('#aec7e8', '--', '^'),  # Light Blue
+
+            'Nearest Neighbor':          ('#ff7f0e', '-', 's'),   # Deep Orange
+            'Nearest Neighbor -> 2-Opt': ('#ffbb78', '--', 'v'),  # Light Orange
+
+            'Strip':                     ('#2ca02c', '-', 'D'),   # Deep Green
+            'Strip -> 2-Opt':            ('#98df8a', '--', 'h'),  # Light Green
+
+            'Z-Order':                   ('#9467bd', '-', 'p'),   # Deep Purple
+            'Z-Order -> 2-Opt':          ('#c5b0d5', '--', '*'),  # Light Purple
         }
     
     # Scenario 2.1: Packing Strategy Impact
@@ -543,6 +647,10 @@ def get_styling(algo_name, scenario_id):
             'NN -> Dist P/W': ('#8c564b', '-', 's'),  # Brown, solid, square
             'NN -> 2Opt -> P/W': ('#2ca02c', ':', '^'),  # Green, dotted, triangle up
             'NN -> 2Opt -> Dist P/W': ('#d62728', '-', '^'),  # Red, solid, triangle up
+            'Strip -> P/W': ('#17becf', ':', 'D'),  # Cyan, dotted, diamond
+            'Strip -> Dist P/W': ('#ffbb78', '-', 'D'),  # Light orange, solid, diamond
+            'Z-Order -> P/W': ('#98df8a', ':', 'p'),  # Light green, dotted, pentagon
+            'Z-Order -> Dist P/W': ('#ff9896', '-', 'p'),  # Light red, solid, pentagon
         }
     
     # Scenario 2.2: PLS Impact
@@ -554,6 +662,8 @@ def get_styling(algo_name, scenario_id):
             'NN -> No Items -> PLS': ('#d62728', '--', 'D'),  # Red, dashed, diamond
             'NN -> P/W -> PLS': ('#2ca02c', '--', 'v'),  # Green, dashed, triangle down
             'NN -> Dist P/W -> PLS': ('#9467bd', '--', 'P'),  # Purple, dashed, plus
+            'Strip -> Dist P/W -> PLS': ('#17becf', '--', 'h'),  # Cyan, dashed, hexagon
+            'Z-Order -> Dist P/W -> PLS': ('#ffbb78', '--', '*'),  # Light orange, dashed, star
         }
     
     # Scenario 3.1: PLNE Solvers
@@ -581,6 +691,8 @@ def get_styling(algo_name, scenario_id):
             'Random': ('#7f7f7f', ':', 'x'),  # Gray, dotted, x
             'Brute Force': ('#d62728', '-', 'D'),  # Red, solid, diamond (large)
             'NN -> Dist P/W': ('#1f77b4', '-', 'o'),  # Blue, solid, circle
+            'Strip -> Dist P/W': ('#17becf', '-', 's'),  # Cyan, solid, square
+            'Z-Order -> Dist P/W': ('#ffbb78', '--', '^'),  # Light orange, dashed, triangle up
             'NN -> 2Opt -> Dist P/W': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
             'NN -> Dist P/W -> PLS': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
             'NN -> Dist P/W -> SA': ('#9467bd', ':', 'v'),  # Purple, dotted, triangle down
@@ -647,6 +759,22 @@ def plot_results():
             from matplotlib.patches import Patch
             handles.append(Patch(facecolor='gray', alpha=0.2, label='25th-75th Percentile'))
         ax1.legend(handles=handles, fontsize=9)
+        
+        # Set ylim for 5.1 to ignore low-performing algorithms
+        if sid.startswith('5.1'):
+            all_y = []
+            for algo, d in stats.items():
+                if algo not in ['Random', 'SA (1s)', 'SA (1000 iter)']:
+                    y_clean = [v for v in d['mean_obj'] if v is not None]
+                    all_y.extend(y_clean)
+            if all_y:
+                y_min = min(all_y)
+                y_max = max(all_y)
+                if y_max > y_min:
+                    margin = 0.05 * (y_max - y_min)
+                    ax1.set_ylim(y_min - margin, y_max + margin)
+                else:
+                    ax1.set_ylim(y_min * 0.95, y_max * 1.05)
         
         # 2. Time Plot
         for algo, d in stats.items():

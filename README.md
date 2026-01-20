@@ -54,22 +54,22 @@ $$
 
 KCTSP (Knapsack Constrained Traveling Salesman Problem) est une version simplifiée du TTP où le poids transporté n'affecte pas la vitesse du véhicule. L'objectif est de maximiser le profit total des objets collectés moins le coût de transport proportionnel au poids transporté et à la distance parcourue.
 
-#### Formulation PLNE
+#### Formulation PLNE (Modèle par Flots)
+
+Le modèle ci-dessous utilise une formulation **Arc-Flow** pour gérer l'accumulation du poids, ce qui évite les contraintes "Big-M" instables pour le calcul de la charge.
 
 **Données :**
-*   $N = \{0, \dots, n-1\}$ : Ensemble des villes.
+*   $N = \{0, \dots, n-1\}$ : Ensemble des villes (0 est le dépôt).
 *   $d_{ij}$ : Distance entre les villes $i$ et $j$.
 *   $p_{ik}$ : Profit de l'objet $k$ dans la ville $i$.
 *   $w_{ik}$ : Poids de l'objet $k$ dans la ville $i$.
 *   $C$ : Capacité maximale du véhicule (en kg).
 *   $K_W$ : Coût unitaire (€/km/kg).
-*   $M$ : Une très grande constante (Big-M), typiquement $M \ge 2 \times C$.
 
 **Variables de décision :**
 *   $x_{ij} \in \{0,1\}$ : 1 si l'arc $(i,j)$ est utilisé dans le tour.
 *   $y_{ik} \in \{0,1\}$ : 1 si l'objet $k$ de la ville $i$ est collecté.
-*   $w_i \ge 0$ : Poids total accumulé dans le véhicule après avoir visité la ville $i$.
-*   $f_{ij} \ge 0$ : Poids transporté sur l'arc $(i,j)$. (Sera égal à $w_i$ si l'arc est utilisé, 0 sinon). Elle sert à calculer le coût de transport.
+*   $f_{ij} \ge 0$ : Variable continue représentant la **quantité de poids transportée** sur l'arc $(i,j)$.
 *   $u_i$ : Variable auxiliaire pour l'élimination des sous-tours (MTZ).
 
 **Fonction Objective :** Maximiser (Profit Total - Coût de Transport)
@@ -81,33 +81,30 @@ $$
 **Contraintes :**
 
 1.  **Structure du cycle (TSP) :**
+    Chaque ville doit avoir exactement un arc entrant et un arc sortant.
     $$ \sum_{j \ne i} x_{ij} = 1 \quad \forall i \in N $$
     $$ \sum_{i \ne j} x_{ij} = 1 \quad \forall j \in N $$
 
 2.  **Élimination des sous-tours (MTZ) :**
     $$ u_i - u_j + n \cdot x_{ij} \le n - 1 \quad \forall i,j \in \{1, \dots, n-1\}, i \ne j $$
 
-3.  **Initialisation du poids (Départ vide) :**
-    On suppose que le véhicule part de la ville 0 à vide.
-    $$ w_0 = 0 $$
+3.  **Conservation des flux (Accumulation du poids) :**
+    Pour toute ville (sauf le dépôt), la différence entre le poids qui sort et le poids qui entre est égale au poids des objets collectés dans cette ville.
+    $$ \sum_{j \ne i} f_{ij} - \sum_{j \ne i} f_{ji} = \sum_{k \in M_i} w_{ik} y_{ik} \quad \forall i \in \{1, \dots, n-1\} $$
 
-4.  **Propagation du poids (Contrainte Big-M) :**
-    Si on va de $i$ à $j$, le poids en $j$ augmente du poids des objets pris en $j$.
-    Soit $W^{picked}_j = \sum_{k \in M_j} w_{jk} y_{jk}$.
-    $$ w_j \ge w_i + W^{picked}_j - M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i $$
-    $$ w_j \le w_i + W^{picked}_j + M(1 - x_{ij}) \quad \forall i \in N, \forall j \in N \setminus \{0\}, j \ne i $$
-    *(Note : Si $x_{ij}=1$, alors $w_j = w_i + W^{picked}_j$. Si $x_{ij}=0$, la contrainte est relâchée).*
+4.  **Départ à vide (Dépôt) :**
+    Le véhicule quitte le dépôt (nœud 0) sans charge accumulée.
+    $$ f_{0j} = 0 \quad \forall j \in \{1, \dots, n-1\} $$
 
-5.  **Lien Poids transporté / Arc (Linearisation) :**
-    La variable de coût $f_{ij}$ doit être égale à $w_i$ si l'arc est utilisé, 0 sinon.
-    $$ f_{ij} \le w_i + M(1 - x_{ij}) \quad \forall i,j \in N, i \ne j $$
-    $$ f_{ij} \ge w_i - M(1 - x_{ij}) \quad \forall i,j \in N, i \ne j $$
+5.  **Couplage Capacité et Arc :**
+    Le poids transporté sur un arc ne peut être positif que si l'arc est utilisé, et ne doit jamais dépasser la capacité $C$.
     $$ f_{ij} \le C \cdot x_{ij} \quad \forall i,j \in N, i \ne j $$
 
-6.  **Capacité maximale (Sac à dos) :**
-    $$ w_i \le C \quad \forall i \in N $$
+6.  **Capacité Globale :**
+    La somme totale des poids collectés ne doit pas excéder la capacité (cette contrainte est redondante avec la contrainte 5 mais renforce le modèle).
+    $$ \sum_{i \in N} \sum_{k \in M_i} w_{ik} y_{ik} \le C $$
 
-*État de l'art : Fonction objective linéaire, modélisable par PLNE (Programmation Linéaire en Nombres Entiers).*
+*État de l'art : Fonction objective linéaire, modélisée efficacement par une formulation de flux (Flow Formulation).*
 
 ---
 
