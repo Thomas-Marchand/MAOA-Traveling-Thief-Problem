@@ -42,6 +42,74 @@ def nearest_neighbor_tour(instance, verbose=False):
     
     return tour
 
+
+def strip_tour(instance):
+    """ Sorts by X, splits into sqrt(N) strips, alternates up/down movement. O(N log N) """
+    n = instance.dimension
+    # keep original indices
+    cities = [{'id': i, 'x': instance.nodes[i][0], 'y': instance.nodes[i][1]} for i in range(n)]
+    cities.sort(key=lambda c: c['x']) # sort by X
+
+    num_strips = int(math.sqrt(n))
+    if num_strips < 1: num_strips = 1
+    
+    chunk_size = math.ceil(n / num_strips) # size of each strip
+    
+    tour = []
+    for i in range(num_strips):
+        start = i * chunk_size
+        end = start + chunk_size
+        strip = cities[start:end]
+        if not strip: break
+
+        # sort by Y
+        if i % 2 == 0: # up
+            strip.sort(key=lambda c: c['y'])
+        else: # down
+            strip.sort(key=lambda c: c['y'], reverse=True)
+            
+        tour.extend([c['id'] for c in strip])
+    
+    return tour
+
+
+def z_order_curve_tour(instance):
+    """ Sorts based on Z-order curve by interleaving bits of X and Y. O(N log N) """
+    # coordinates -> int for bit manipulation
+    xs = [p[0] for p in instance.nodes]
+    ys = [p[1] for p in instance.nodes]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    
+    def get_morton_code(idx):
+        # Norm to 16-bit integer range (0-65535)
+        x = instance.nodes[idx][0]
+        y = instance.nodes[idx][1]
+        ix = int( (x - min_x) / (max_x - min_x + 1e-9) * 65535 )
+        iy = int( (y - min_y) / (max_y - min_y + 1e-9) * 65535 )
+        
+        # 16-bit interleaving
+        bx = f"{ix:016b}"
+        by = f"{iy:016b}"
+        morton_str = ''.join(bx[i] + by[i] for i in range(16))
+        return int(morton_str, 2)
+
+    # Generate codes
+    cities_with_code = []
+    for i in range(instance.dimension):
+        cities_with_code.append( (i, get_morton_code(i)) )
+    
+    cities_with_code.sort(key=lambda x: x[1])
+    
+    tour = [x[0] for x in cities_with_code]
+    
+    if 0 in tour:
+        idx_0 = tour.index(0)
+        tour = tour[idx_0:] + tour[:idx_0]
+        
+    return tour
+
+
 def items_by_profit_weight_ratio(instance, verbose=False):
     """ Retourne la section des items triés par ratio profit/poids """
     collected = set()

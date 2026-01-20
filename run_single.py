@@ -2,7 +2,8 @@ import time
 from ttp_instance import TTPInstance
 import ttp_algorithms as algos
 
-FILE = "data/fnl4461_n44600_uncorr_10.ttp"
+# FILE = "data/fnl4461_n44600_uncorr_10.ttp"
+FILE = "data/pla33810_n169045_uncorr-similar-weights_05.ttp"
 Kw = 1.0
 
 instance = TTPInstance(FILE)
@@ -23,31 +24,39 @@ kctsp_rnd = instance.evaluate_kctsp(tour_rnd, items_rnd, Kw)
 ttp_rnd = instance.evaluate_ttp(tour_rnd, items_rnd)
 results.append(("Random + Greedy", dt_rnd, kctsp_rnd, ttp_rnd))
 
+# Strips Tour + Dist/Profit/Weight Ratio Packing
+print("Strips Tour + Dist/P/W Ratio Packing")
+t0 = time.time()
+tour_strip = algos.strip_tour(instance)
+tour_strip, items_strip = algos.solve_items_dist_profit_weight_ratio(instance, tour_strip)
+dt_strip = time.time() - t0
+
+kctsp_strip = instance.evaluate_kctsp(tour_strip, items_strip, Kw)
+ttp_strip = instance.evaluate_ttp(tour_strip, items_strip)
+results.append(("Strips + Dist/P/W", dt_strip, kctsp_strip, ttp_strip))
+
+# Z Order Tour + Dist/Profit/Weight Ratio Packing
+print("Z Order Tour + Dist/P/W Ratio Packing")
+t0 = time.time()
+tour_z_order = algos.z_order_curve_tour(instance)
+tour_z_order, items_z_order = algos.solve_items_dist_profit_weight_ratio(instance, tour_z_order)
+dt_z_order = time.time() - t0
+
+kctsp_z_order = instance.evaluate_kctsp(tour_z_order, items_z_order, Kw)
+ttp_z_order = instance.evaluate_ttp(tour_z_order, items_z_order)
+results.append(("Z Order + Dist/P/W", dt_z_order, kctsp_z_order, ttp_z_order))
+
 # NN + Dist/Profit/Weight Ratio
-print("Nearest Neighbor + Dist/P/W Ratio Packing")
-t0 = time.time()
-tour_nn = algos.nearest_neighbor_tour(instance, verbose=True)
-tour_nn, items_nn = algos.solve_items_dist_profit_weight_ratio(instance, tour_nn)
-dt_nn = time.time() - t0
+# print("Nearest Neighbor + Dist/P/W Ratio Packing")
+# t0 = time.time()
+# tour_nn = algos.nearest_neighbor_tour(instance, verbose=True)
+# tour_nn, items_nn = algos.solve_items_dist_profit_weight_ratio(instance, tour_nn)
+# dt_nn = time.time() - t0
 
-kctsp_nn = instance.evaluate_kctsp(tour_nn, items_nn, Kw)
-ttp_nn = instance.evaluate_ttp(tour_nn, items_nn)
-results.append(("NN + Dist/P/W", dt_nn, kctsp_nn, ttp_nn))
+# kctsp_nn = instance.evaluate_kctsp(tour_nn, items_nn, Kw)
+# ttp_nn = instance.evaluate_ttp(tour_nn, items_nn)
+# results.append(("NN + Dist/P/W", dt_nn, kctsp_nn, ttp_nn))
 
-# SA (1s)
-print("Simulated Annealing (1s)")
-
-t0 = time.time()
-tour_sa_k, items_sa_k = algos.solve_with_sa(instance, initial_tour=tour_nn, initial_items=items_nn, max_time_sec=1.0, algo_type='kctsp', Kw=Kw, verbose=True)
-dt_sa_k = time.time() - t0
-kctsp_sa_best = instance.evaluate_kctsp(tour_sa_k, items_sa_k, Kw)
-
-t0 = time.time()
-tour_sa_t, items_sa_t = algos.solve_with_sa(instance, initial_tour=tour_nn, initial_items=items_nn, max_time_sec=1.0, algo_type='ttp', verbose=True)
-dt_sa_t = time.time() - t0
-ttp_sa_best = instance.evaluate_ttp(tour_sa_t, items_sa_t)
-
-results.append(("SA (1s)", (dt_sa_k + dt_sa_t) / 2, kctsp_sa_best, ttp_sa_best)) # avg time
 
 # --- Table ---
 print("\n" + "="*111)
