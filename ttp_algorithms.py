@@ -212,7 +212,7 @@ def get_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
     return tour
 
 
-def solve_packing_local_search(instance, tour, collected_items_list, algo_type='ttp', Kw=None, max_time_sec=60, verbose=False):
+def solve_bitflip_packing(instance, tour, collected_items_list, algo_type='ttp', Kw=None, max_time_sec=60, verbose=False):
     """
     Optimise le choix des objets (Bit-Flip) pour un tour fixe.
     algo_type: 'ttp' (défaut) ou 'kctsp'.
@@ -244,7 +244,7 @@ def solve_packing_local_search(instance, tour, collected_items_list, algo_type='
         
         for i, item in enumerate(all_items_refs):
             if verbose:
-                print(f"PLS It {iteration_count}, {time.time() - start_time:.1f}/{max_time_sec}s - Item {i+1}/{len(all_items_refs)} - Best: {best_score:.2f}           \r", end="")
+                print(f"Bitflip It {iteration_count}, {time.time() - start_time:.1f}/{max_time_sec}s - Item {i+1}/{len(all_items_refs)} - Best: {best_score:.2f}           \r", end="")
             item_id = item['id']
             original_state_in = item_id in current_collected
             

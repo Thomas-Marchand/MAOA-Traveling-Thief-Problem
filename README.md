@@ -5,6 +5,7 @@
 ## Exécution du code
 Le code est organisé dans plusieurs fichiers Python. Le fichier principal pour exécuter les algorithmes est `main.py`. Vous pouvez exécuter ce fichier en ligne de commande. `pulp` est requis. Pour effectuer un benchmark des algorithmes, utilisez `compare_algos.py`.
 
+# TODO: update algorithms
 ## Algorithmes implémentés
 Nous avons implémenté plusieurs algorithmes pour résoudre le TTP et ses variantes :
 ### Heuristiques (Basique (Random), Glouton (NN) et Itératives (Reste))
@@ -12,7 +13,7 @@ Nous avons implémenté plusieurs algorithmes pour résoudre le TTP et ses varia
 2. **Nearest Neighbor (NN)** : Heuristique gloutonne basée sur le voisin le plus proche pour construire le tour.
 3. **Smart Packing** : Algorithme de sélection d'objets basé sur un ratio profit/poids. Ici on prend en entrée un tour NN.
 4. **2-Opt** : Amélioration du tour en échangeant deux arêtes. Ici on prend en entrée un tour NN et on effectue le Smart Packing après. À noter que 2-Opt ici est basé sur la distance uniquement, le poids étant pris en compte avec le Smart Packing.
-5. **Packing Local Search (PLS)** : Amélioration du plan de collecte en testant l'ajout ou le retrait d'objets un par un. Ici on prend en entrée un tour NN + 2-Opt et un plan de collecte Smart Packing. Il termine après 1 minute ou si aucune amélioration n'est trouvée.
+5. **Bit Flip Packing** : Amélioration du plan de collecte en testant l'ajout ou le retrait d'objets un par un. Ici on prend en entrée un tour NN + 2-Opt et un plan de collecte Smart Packing. Il termine après 1 minute ou si aucune amélioration n'est trouvée.
 6. **Simulated Annealing (SA)** : Méta-heuristique combinant modifications du tour (2-Opt) et du plan de collecte (ajout/retrait d'objets) avec un critère d'acceptation probabiliste. Ici on part d'une solution PLS.
 
 ### Exactes

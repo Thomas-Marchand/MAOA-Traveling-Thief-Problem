@@ -15,14 +15,14 @@ results = []
 
 # --- Algorithms ---
 # Random
-print("Random Tour + Greedy Packing")
+print("Random Tour + Random Packing")
 t0 = time.time()
 tour_rnd, items_rnd = algos.solve_random_tour(instance)
 dt_rnd = time.time() - t0
 
 kctsp_rnd = instance.evaluate_kctsp(tour_rnd, items_rnd, Kw)
 ttp_rnd = instance.evaluate_ttp(tour_rnd, items_rnd)
-results.append(("Random + Greedy", dt_rnd, kctsp_rnd, ttp_rnd))
+results.append(("Random + Random", dt_rnd, kctsp_rnd, ttp_rnd))
 
 # Strips Tour + Dist/Profit/Weight Ratio Packing
 print("Strips Tour + Dist/P/W Ratio Packing")

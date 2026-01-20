@@ -45,9 +45,9 @@ def get_algorithm_color_map():
         'Random': '#1f77b4',
         'NN': '#ff7f0e',
         'NN+2-Opt': '#98df8a',
-        'NN+2-Opt+PLS': '#ff9896',
+        'NN+2-Opt+BitFlip': '#ff9896',
         'NN+SA': '#c5b0d5',
-        'NN+2-Opt+PLS+SA': '#c49c94',
+        'NN+2-Opt+BitFlip+SA': '#c49c94',
         'PLNE': '#8c564b',
         'PLNE Litterature': '#9467bd',
         'PLNE Gurobi': '#e377c2'
@@ -103,8 +103,8 @@ def get_algorithms(mode):
         return score, t_total
     algos['NN+2-Opt (NN then rest)'] = algo_nn_2opt
 
-    # 4. NN + 2-Opt + Distance P/W Ratio + PLS
-    def algo_nn_2opt_pls(inst):
+    # 4. NN + 2-Opt + Distance P/W Ratio + BitFlip
+    def algo_nn_2opt_bitflip(inst):
         t_start = time.time()
         tour = ttp_algorithms.nearest_neighbor_tour(inst)
         elapsed = time.time() - t_start
@@ -115,14 +115,14 @@ def get_algorithms(mode):
         _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
-        time_pls = max(0.1, TIME_CUTOFF - elapsed)
-        tour, items = ttp_algorithms.solve_packing_local_search(
-            inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_pls
+        time_bitflip = max(0.1, TIME_CUTOFF - elapsed)
+        tour, items = ttp_algorithms.solve_bitflip_packing(
+            inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_bitflip
         )
         t_total = time.time() - t_start
         score = inst.evaluate_kctsp(tour, items, Kw=KW_KCTSP) if mode == 'kctsp' else inst.evaluate_ttp(tour, items)
         return score, t_total
-    algos['NN+2-Opt+PLS (NN then 50/50)'] = algo_nn_2opt_pls
+    algos['NN+2-Opt+BitFlip (NN then 50/50)'] = algo_nn_2opt_bitflip
 
     # 5. NN + SA
     def algo_nn_sa(inst):
@@ -140,7 +140,7 @@ def get_algorithms(mode):
         return score, t_total
     algos['NN+SA (NN then SA)'] = algo_nn_sa
     
-    # 6. Full Pipeline (NN + 2-Opt + PLS + SA)
+    # 6. Full Pipeline (NN + 2-Opt + BitFlip + SA)
     def algo_full_pipeline(inst):
         t_start = time.time()
         tour = ttp_algorithms.nearest_neighbor_tour(inst)
@@ -152,8 +152,8 @@ def get_algorithms(mode):
         _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
-        time_pls = max(0.1, (TIME_CUTOFF - elapsed) * 0.5)
-        tour, items = ttp_algorithms.solve_packing_local_search(inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_pls)
+        time_bitflip = max(0.1, (TIME_CUTOFF - elapsed) * 0.5)
+        tour, items = ttp_algorithms.solve_bitflip_packing(inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_bitflip)
         
         tour, items = ttp_algorithms.solve_with_sa(
             inst, initial_tour=tour, initial_items=items,
@@ -163,14 +163,14 @@ def get_algorithms(mode):
         t_total = time.time() - t_start
         score = inst.evaluate_kctsp(tour, items, Kw=KW_KCTSP) if mode == 'kctsp' else inst.evaluate_ttp(tour, items)
         return score, t_total
-    algos['NN+2-Opt+PLS+SA (25/25/50)'] = algo_full_pipeline
+    algos['NN+2-Opt+BitFlip+SA (25/25/50)'] = algo_full_pipeline
     
     if mode == 'kctsp':
         # 7. PLNE (PuLP default)
         algos['PLNE'] = lambda inst: run_algo(ttp_algorithms.solve_kctsp_pulp, inst, Kw=KW_KCTSP, time_limit=TIME_CUTOFF, verbose=False)
 
         # 7.5 PLNE Litterature
-        algos['PLNE Litterature'] = lambda inst: run_algo(ttp_algorithms.solve_kctsp_pulp_litterature, inst, Kw=KW_KCTSP, time_limit=TIME_CUTOFF, verbose=False)
+        algos['PLNE Litterature'] = lambda inst: run_algo(ttp_algorithms.solve_kctsp_pulp_literature, inst, Kw=KW_KCTSP, time_limit=TIME_CUTOFF, verbose=False)
         
         # 8. PLNE Gurobi
         def algo_gurobi(inst):

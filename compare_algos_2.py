@@ -57,8 +57,8 @@ SCENARIO_META = {
         "subtitle": "Comparing naive P/W ratio packing vs Distance-aware P/W packing"
     },
     "2.2": {
-        "title": "Impact of Initialization on Local Search (PLS)",
-        "subtitle": "Does starting with good items (Distance P/W Ratio) improve the final result of Packing Local Search?"
+        "title": "Impact of Initialization on BitFlip Packing",
+        "subtitle": "Does starting with good items (Distance P/W Ratio) improve the final result of BitFlip Packing?"
     },
     "3.1": {
         "title": "Exact Resolution: PLNE Performance",
@@ -245,9 +245,9 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             algos['Z-Order -> P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'pw')
             algos['Z-Order -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'distpw')
 
-        # 2.2 PLS Impact
+        # 2.2 BitFlip Impact
         elif scenario_id == '2.2':
-            def run_pls_chain(inst, item_strategy):
+            def run_bitflip_chain(inst, item_strategy):
                 s = time.time()
                 t = ttp_algorithms.nearest_neighbor_tour(inst)
                 items = set()
@@ -258,7 +258,7 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                     _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
 
             # Baselines
@@ -282,12 +282,12 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             #     return calc_score(inst, t, items), time.time() - s
             # algos['NN -> Dist P/W'] = nn_distpw
 
-            # PLS Lines
-            algos['NN -> No Items -> PLS'] = lambda i: run_pls_chain(i, 'none')
-            algos['NN -> P/W -> PLS'] = lambda i: run_pls_chain(i, 'pw')
-            algos['NN -> Dist P/W -> PLS'] = lambda i: run_pls_chain(i, 'distpw')
+            # BitFlip
+            algos['NN -> No Items -> BitFlip'] = lambda i: run_bitflip_chain(i, 'none')
+            algos['NN -> P/W -> BitFlip'] = lambda i: run_bitflip_chain(i, 'pw')
+            algos['NN -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain(i, 'distpw')
 
-            def run_pls_chain_strip(inst, item_strategy):
+            def run_bitflip_chain_strip(inst, item_strategy):
                 s = time.time()
                 t = ttp_algorithms.strip_tour(inst)
                 items = set()
@@ -298,10 +298,10 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                     _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
 
-            def run_pls_chain_z_order(inst, item_strategy):
+            def run_bitflip_chain_z_order(inst, item_strategy):
                 s = time.time()
                 t = ttp_algorithms.z_order_curve_tour(inst)
                 items = set()
@@ -312,11 +312,11 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                     _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
             
-            algos['Strip -> Dist P/W -> PLS'] = lambda i: run_pls_chain_strip(i, 'distpw')
-            algos['Z-Order -> Dist P/W -> PLS'] = lambda i: run_pls_chain_z_order(i, 'distpw')
+            algos['Strip -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_strip(i, 'distpw')
+            algos['Z-Order -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_z_order(i, 'distpw')
 
     # --- SCENARIO 3: PLNE ---
     elif scenario_id == '3.1':
@@ -362,10 +362,10 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             if 'distpw' in setup:
                 _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
             
-            # PLS
-            if 'PLS' in setup:
+            # BitFlip
+            if 'BitFlip' in setup:
                 rem = max(0.1, (SA_SET_TIME - (time.time() - s)) * 0.3)
-                t, items = ttp_algorithms.solve_packing_local_search(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
             
             # SA with time budget (calibration handled inside solve_with_sa)
             time_used = time.time() - s
@@ -378,8 +378,8 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
         algos['Simulated Annealing (Pure)'] = lambda i: run_sa(i, 'Random')
         algos['NN -> Dist P/W -> SA'] = lambda i: run_sa(i, 'NN_distpw')
         algos['NN -> 2Opt -> Dist P/W -> SA'] = lambda i: run_sa(i, 'NN_2Opt_distpw')
-        algos['NN -> Dist P/W -> PLS -> SA'] = lambda i: run_sa(i, 'NN_distpw_PLS')
-        algos['NN -> 2Opt -> Dist P/W -> PLS -> SA'] = lambda i: run_sa(i, 'NN_2Opt_distpw_PLS')
+        algos['NN -> Dist P/W -> BitFlip -> SA'] = lambda i: run_sa(i, 'NN_distpw_BitFlip')
+        algos['NN -> 2Opt -> Dist P/W -> BitFlip -> SA'] = lambda i: run_sa(i, 'NN_2Opt_distpw_BitFlip')
 
     # --- SCENARIO 5: Global ---
     elif scenario_id.startswith('5.1'):
@@ -430,13 +430,13 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             return calc_score(inst, t, i), time.time() - s
         algos['NN -> 2Opt -> Dist P/W'] = run_opt
 
-        def run_pls(inst):
+        def run_bitflip(inst):
             s = time.time()
             t = ttp_algorithms.nearest_neighbor_tour(inst)
             _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
-            t, i = ttp_algorithms.solve_packing_local_search(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.5)
+            t, i = ttp_algorithms.solve_bitflip_packing(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.5)
             return calc_score(inst, t, i), time.time() - s
-        algos['NN -> Dist P/W -> PLS'] = run_pls
+        algos['NN -> Dist P/W -> BitFlip'] = run_bitflip
 
         def run_sa(inst):
             s = time.time()
@@ -454,20 +454,20 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             return calc_score(inst, t, items), time.time() - s
         algos['SA (1s)'] = run_pure_sa_1s
 
-        # Pure SA for xlarge only (simple baseline with iterations)
-        if scenario_id == '5.1_xlarge':
-            def run_pure_sa(inst):
-                s = time.time()
-                t, items = ttp_algorithms.solve_random_tour(inst)
-                t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), iterations=1000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
-                return calc_score(inst, t, items), time.time() - s
-            algos['SA (1000 iter)'] = run_pure_sa
+        # # Pure SA for xlarge only (simple baseline with iterations)
+        # if scenario_id == '5.1_xlarge':
+        #     def run_pure_sa(inst):
+        #         s = time.time()
+        #         t, items = ttp_algorithms.solve_random_tour(inst)
+        #         t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), iterations=1000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+        #         return calc_score(inst, t, items), time.time() - s
+        #     algos['SA (1000 iter)'] = run_pure_sa
 
         def run_all(inst):
             s = time.time()
             t = ttp_algorithms.get_2opt_tour(inst, ttp_algorithms.nearest_neighbor_tour(inst), max_time_sec=TIME_CUTOFF*0.2)
             _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
-            t, i = ttp_algorithms.solve_packing_local_search(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.3)
+            t, i = ttp_algorithms.solve_bitflip_packing(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.3)
             t, i = ttp_algorithms.solve_with_sa(inst, t, list(i), iterations=2000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             return calc_score(inst, t, i), time.time() - s
         algos['ALL Combined'] = run_all
@@ -653,17 +653,17 @@ def get_styling(algo_name, scenario_id):
             'Z-Order -> Dist P/W': ('#ff9896', '-', 'p'),  # Light red, solid, pentagon
         }
     
-    # Scenario 2.2: PLS Impact
+    # Scenario 2.2: BitFlip Impact
     elif scenario_id == '2.2':
         styles = {
             'NN -> No Items': ('#7f7f7f', '-', 'o'),  # Gray, solid, circle
             'NN -> P/W': ('#1f77b4', '-', 's'),  # Blue, solid, square
             'NN -> Dist P/W': ('#ff7f0e', '-', '^'),  # Orange, solid, triangle up
-            'NN -> No Items -> PLS': ('#d62728', '--', 'D'),  # Red, dashed, diamond
-            'NN -> P/W -> PLS': ('#2ca02c', '--', 'v'),  # Green, dashed, triangle down
-            'NN -> Dist P/W -> PLS': ('#9467bd', '--', 'P'),  # Purple, dashed, plus
-            'Strip -> Dist P/W -> PLS': ('#17becf', '--', 'h'),  # Cyan, dashed, hexagon
-            'Z-Order -> Dist P/W -> PLS': ('#ffbb78', '--', '*'),  # Light orange, dashed, star
+            'NN -> No Items -> BitFlip': ('#d62728', '--', 'D'),  # Red, dashed, diamond
+            'NN -> P/W -> BitFlip': ('#2ca02c', '--', 'v'),  # Green, dashed, triangle down
+            'NN -> Dist P/W -> BitFlip': ('#9467bd', '--', 'P'),  # Purple, dashed, plus
+            'Strip -> Dist P/W -> BitFlip': ('#17becf', '--', 'h'),  # Cyan, dashed, hexagon
+            'Z-Order -> Dist P/W -> BitFlip': ('#ffbb78', '--', '*'),  # Light orange, dashed, star
         }
     
     # Scenario 3.1: PLNE Solvers
@@ -681,8 +681,8 @@ def get_styling(algo_name, scenario_id):
             'Simulated Annealing (Pure)': ('#7f7f7f', '-', 'x'),  # Gray, solid, x
             'NN -> Dist P/W -> SA': ('#1f77b4', '-', 'o'),  # Blue, solid, circle
             'NN -> 2Opt -> Dist P/W -> SA': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
-            'NN -> Dist P/W -> PLS -> SA': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
-            'NN -> 2Opt -> Dist P/W -> PLS -> SA': ('#d62728', ':', 'v'),  # Red, dotted, triangle down
+            'NN -> Dist P/W -> BitFlip -> SA': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
+            'NN -> 2Opt -> Dist P/W -> BitFlip -> SA': ('#d62728', ':', 'v'),  # Red, dotted, triangle down
         }
     
     # Scenario 5.1: Global Comparison (all variants)
@@ -694,10 +694,10 @@ def get_styling(algo_name, scenario_id):
             'Strip -> Dist P/W': ('#17becf', '-', 's'),  # Cyan, solid, square
             'Z-Order -> Dist P/W': ('#ffbb78', '--', '^'),  # Light orange, dashed, triangle up
             'NN -> 2Opt -> Dist P/W': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
-            'NN -> Dist P/W -> PLS': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
+            'NN -> Dist P/W -> BitFlip': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
             'NN -> Dist P/W -> SA': ('#9467bd', ':', 'v'),  # Purple, dotted, triangle down
             'SA (1s)': ('#e377c2', '--', 'p'),  # Pink, dashed, pentagon
-            'SA (1000 iter)': ('#8c564b', '--', '*'),  # Brown, dashed, star
+            # 'SA (1000 iter)': ('#8c564b', '--', '*'),  # Brown, dashed, star
             'ALL Combined': ('#000000', '-', 'P'),  # Black, solid, plus (filled)
             'PLNE (Gurobi)': ('#bcbd22', '-', 'h'),  # Yellow-green, solid, hexagon
         }

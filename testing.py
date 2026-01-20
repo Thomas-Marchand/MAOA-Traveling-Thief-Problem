@@ -62,10 +62,10 @@ if __name__ == "__main__":
     # print(f"Score KCTSP (2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_kctsp(tour_2opt_10k, items_2opt_10k, Kw=Kw)}")
     # inst.plot_solution(tour_2opt_10k, items_2opt_10k, title="Méthode Heuristique: 2-Opt + Dist P/W Packing (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
-    # Packing local search
-    tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='kctsp', Kw=Kw, max_time_sec=60)
-    print(f"Score KCTSP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_kctsp(tour_pls, items_pls, Kw=Kw):.2f}")
-    # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
+    # Bit Flip Packing
+    tour_bitflip, items_bitflip = solve_bitflip_packing(inst, tour_2opt_100, items_2opt_100, algo_type='kctsp', Kw=Kw, max_time_sec=60)
+    print(f"Score KCTSP (2-Opt(100 it) + Bit Flip Packing): {inst.evaluate_kctsp(tour_bitflip, items_bitflip, Kw=Kw):.2f}")
+    # inst.plot_solution(tour_bitflip, items_bitflip, title="Méthode Heuristique: 2-Opt + Bit Flip (KCTSP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='kctsp', Kw=Kw)
 
     
     # pulp PL
@@ -108,11 +108,10 @@ if __name__ == "__main__":
     # print(f"Score TTP (2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_ttp(tour_2opt_10k, items_2opt_10k):.2f}")
     # inst.plot_solution(tour_2opt_100, items_2opt_100, title="Méthode Heuristique: 2-Opt(100 it) + Dist P/W Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
-    # Packing local search after 2-Opt + Dist P/W Packing
-    tour_pls, items_pls = solve_packing_local_search(inst, tour_2opt_100, items_2opt_100, algo_type='ttp', max_time_sec=60)
-    print(f"Score TTP (2-Opt(100 it) + Packing Local Search): {inst.evaluate_ttp(tour_pls, items_pls):.2f}")
-    # inst.plot_solution(tour_pls, items_pls, title="Méthode Heuristique: 2-Opt + Packing Local Search (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
-
+    # Bit Flip Packing after 2-Opt + Dist P/W Packing
+    tour_bitflip, items_bitflip = solve_bitflip_packing(inst, tour_2opt_100, items_2opt_100, algo_type='ttp', max_time_sec=60)
+    print(f"Score TTP (2-Opt(100 it) + Bit Flip Packing): {inst.evaluate_ttp(tour_bitflip, items_bitflip):.2f}")
+    # inst.plot_solution(tour_bitflip, items_bitflip, title="Méthode Heuristique: 2-Opt + Bit Flip Packing (TTP)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # Simulated Annealing
     iterations = 10000
@@ -129,9 +128,9 @@ if __name__ == "__main__":
     # tour_sa, items_sa = solve_with_sa(inst, tour_2opt_10k, items_2opt_10k, iterations=iterations, T_start=100.0, T_end=0.01)
     # print(f"Score TTP (Simulated Annealing - from 2-Opt(10k it) + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
-    # From Packing Local Search + 2-Opt + Dist P/W Packing
-    # tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
-    # print(f"Score TTP (Simulated Annealing - from Local Search Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # From Bit Flip Packing after 2-Opt + Dist P/W Packing
+    # tour_sa, items_sa = solve_with_sa(inst, tour_bitflip, items_bitflip, iterations=iterations, T_start=2.0, T_end=0.001, algo_type='ttp')
+    # print(f"Score TTP (Simulated Annealing - from Bit Flip Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
     # inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # From NN & PWR
@@ -143,9 +142,9 @@ if __name__ == "__main__":
     tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, max_time_sec=1.0, algo_type='ttp', verbose=True)
     print(f"Score TTP (Simulated Annealing 1s - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
-    # new SA with 1s budget from packing local search + 2-opt + Dist P/W Packing
-    tour_sa, items_sa = solve_with_sa(inst, tour_pls, items_pls, max_time_sec=1.0, algo_type='ttp', verbose=True)
-    print(f"Score TTP (Simulated Annealing 1s - from Packing Local Search + 2-Opt + Dist P/W Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    # new SA with 1s budget from bit flip packing after 2-opt + Dist P/W Packing
+    tour_sa, items_sa = solve_with_sa(inst, tour_bitflip, items_bitflip, max_time_sec=1.0, algo_type='ttp', verbose=True)
+    print(f"Score TTP (Simulated Annealing 1s - from Bit Flip Packing): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
 
     # Brute Force
     LIMIT_BF = 8
