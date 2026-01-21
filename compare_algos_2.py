@@ -30,7 +30,7 @@ DIRS = {
 
 # --- HARDCODED SIZES FOR EACH SCENARIO ---
 SCENARIO_SIZES = {
-    "1.1": [10, 20, 50, 100, 200, 500, 1000, 2000],
+    "1.1": [5, 6, 7, 8, 9, 10, 15, 20, 50, 100, 200, 500, 1000, 2000],
     "1.2": [10, 20, 50, 100, 200, 500, 1000],
     "2.1": [100, 500, 1000],
     "2.2": [100, 500, 1000],
@@ -46,7 +46,7 @@ SCENARIO_SIZES = {
 SCENARIO_META = {
     "1.1": {
         "title": "Impact of Heuristics on Tour Distance",
-        "subtitle": "Comparing Random selection vs Nearest Neighbor (No Items)"
+        "subtitle": "Comparing Random selection vs Others (No items)"
     },
     "1.2": {
         "title": "Impact of Initial Tour on 2-Opt Performance",
@@ -133,7 +133,7 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Nearest Neighbor'] = nn_algo
-            
+
             def strip_algo(inst):
                 s = time.time()
                 tour = ttp_algorithms.tour_strip(inst)
@@ -147,6 +147,29 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Z-Order'] = z_order_algo
+
+            def far_insertion_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.tour_farthest_insertion(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Farthest Insertion'] = far_insertion_algo
+
+            def held_karp_algo(inst):
+                if inst.dimension >= 16: return None, 0
+                s = time.time()
+                tour = ttp_algorithms.tour_held_karp(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Held-Karp'] = held_karp_algo
+
+            def brute_force_algo(inst):
+                if inst.dimension >= 11: return None, 0
+                s = time.time()
+                tour = ttp_algorithms.tour_brute_force(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Brute Force'] = brute_force_algo
         
         # 1.2 Impact on 2-Opt
         elif scenario_id == '1.2':
@@ -177,6 +200,14 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Z-Order'] = z_order_algo
+
+            def far_insertion_algo(inst):
+                s = time.time()
+                tour = ttp_algorithms.tour_farthest_insertion(inst)
+                dist = inst.tour_dist(tour)
+                return dist, time.time() - s
+            algos['Farthest Insertion'] = far_insertion_algo
+            
             
             def random_2opt(inst):
                 s = time.time()
@@ -209,6 +240,14 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Z-Order -> 2-Opt'] = z_order_2opt
+
+            def far_insertion_2opt(inst):
+                s = time.time()
+                t = ttp_algorithms.tour_farthest_insertion(inst)
+                rem = max(0.01, TIME_CUTOFF - (time.time() - s))
+                t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
+                return inst.tour_dist(t), time.time() - s
+            algos['Farthest Insertion -> 2-Opt'] = far_insertion_2opt
 
     # --- SCENARIO 2: Item Selection ---
     elif scenario_id.startswith('2'):
@@ -401,6 +440,15 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 t, i = ttp_algorithms.solve_brute_force(inst, verbose=False, objective=mode, Kw=KW_KCTSP)
                 return calc_score(inst, t, i), time.time() - s
             algos['Brute Force'] = run_bf
+
+            # Held-Karp exact tour (small instances only) with Dist P/W item selection
+            def held_karp_distpw(inst):
+                if inst.dimension >= 12: return None, 0
+                s = time.time()
+                t = ttp_algorithms.tour_held_karp(inst)
+                items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
+                return calc_score(inst, t, items), time.time() - s
+            algos['Held-Karp -> Dist P/W'] = held_karp_distpw
         
         def nn_distpw(inst):
             s = time.time()
@@ -620,6 +668,9 @@ def get_styling(algo_name, scenario_id):
             'Nearest Neighbor': ('#ff7f0e', '--', 's'),  # Orange, dashed, square
             'Strip': ('#9467bd', '-', 'D'),  # Purple, solid, diamond
             'Z-Order': ('#8c564b', '--', 'p'),  # Brown, dashed, pentagon
+            'Farthest Insertion': ('#d62728', ':', '*'),  # Red, dotted, star
+            'Held-Karp': ('#2ca02c', '-.', '^'),  # Green, dash-dot, triangle up
+            'Brute Force': ('#7f7f7f', '-', 'x'),  # Gray, solid, x
         }
     
     # Scenario 1.2: Impact of 2-Opt
@@ -636,6 +687,9 @@ def get_styling(algo_name, scenario_id):
 
             'Z-Order':                   ('#9467bd', '-', 'p'),   # Deep Purple
             'Z-Order -> 2-Opt':          ('#c5b0d5', '--', '*'),  # Light Purple
+
+            'Farthest Insertion':          ('#d62728', '-', 'x'),   # Deep Red
+            'Farthest Insertion -> 2-Opt': ('#ff9896', '--', '+'),  # Light Red
         }
     
     # Scenario 2.1: Packing Strategy Impact
@@ -690,6 +744,7 @@ def get_styling(algo_name, scenario_id):
         styles = {
             'Random': ('#7f7f7f', ':', 'x'),  # Gray, dotted, x
             'Brute Force': ('#d62728', '-', 'D'),  # Red, solid, diamond (large)
+            'Held-Karp -> Dist P/W': ('#8c564b', '--', 'p'),  # Brown, dashed, pentagon
             'NN -> Dist P/W': ('#1f77b4', '-', 'o'),  # Blue, solid, circle
             'Strip -> Dist P/W': ('#17becf', '-', 's'),  # Cyan, solid, square
             'Z-Order -> Dist P/W': ('#ffbb78', '--', '^'),  # Light orange, dashed, triangle up
@@ -740,7 +795,7 @@ def plot_results():
             
             if x_clean:
                 ax1.plot(x_clean, y_clean, label=algo, color=color, linestyle=ls, marker=marker, linewidth=2, markersize=6, alpha=0.8)
-                ax1.fill_between(x_clean, y25_clean, y75_clean, color=color, alpha=0.15)
+                ax1.fill_between(x_clean, y25_clean, y75_clean, color=color, alpha=0.05)
                 percentile_drawn = True
 
         # Axis Config 1

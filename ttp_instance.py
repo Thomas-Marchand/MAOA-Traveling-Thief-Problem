@@ -4,6 +4,7 @@ import matplotlib.cm as cm
 import matplotlib.colors as mcolors
 import numpy as np
 import time
+import json
 
 
 class TTPInstance:
@@ -16,7 +17,7 @@ class TTPInstance:
         self.max_speed = 1.0
         self.renting_ratio = 1.0
         self.name = ""
-        self.load(filepath)
+        self.load(filepath) if filepath else None
     
 
     def load(self, filepath):
@@ -135,7 +136,35 @@ class TTPInstance:
         return current_profit - (total_time * self.renting_ratio)
     
 
-    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=True, objective='ttp', Kw=1.0, show=True, verbose=False):
+    def save_solution(self, filepath, tour=None, items=None):
+        """ Sauvegarde le tour et/ou les items dans un fichier JSON. Les items (set) sont convertis en liste pour le JSON """
+        data = {}
+
+        data['tour'] = tour if tour is not None else None
+        data['items'] = list(items) if items is not None else None
+            
+        print(filepath, type(filepath))
+        with open(filepath, 'w') as f:
+            json.dump(data, f, indent=4)
+        print(f"Solution sauvegardée dans : {filepath}")
+
+
+    def load_solution(self, filepath):
+        """ Charge une solution depuis un fichier JSON. Retourne (tour, items_set). Les items sont reconvertis en set """
+        with open(filepath, 'r') as f:
+            data = json.load(f)
+            
+        tour = data.get('tour') # Sera None si null dans le JSON
+        items_list = data.get('items')
+        
+        # Reconversion list -> set
+        items_set = set(items_list) if items_list is not None else None
+        
+        print(f"Solution chargée depuis : {filepath}")
+        return tour, items_set
+        
+
+    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp', Kw=1.0, show=True, verbose=False):
         """ Affiche la solution avec les paramètres demandés """
         if verbose: print("Preparing plot...")
         limit = min(sub_nodes_count, len(self.nodes)) if sub_nodes_count else len(self.nodes)

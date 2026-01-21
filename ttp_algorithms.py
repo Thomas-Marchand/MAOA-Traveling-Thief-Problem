@@ -34,6 +34,79 @@ def tour_nearest_neighbor(instance, verbose=False):
     return tour
 
 
+def tour_all_nearest_neighbor(instance, start_city=0, verbose=False):
+    """ Nearest Neighbor Heuristic from all possible start cities. Returns the best tour found. O(N^3) """
+    n = instance.dimension
+    best_tour = None
+    best_dist = float('inf')
+    
+    for start in range(n):
+        if verbose:
+            print(f"All NN - Starting at city {start}      \r", end="")
+        unvisited = set(range(n))
+        unvisited.remove(start)
+        tour = [start]
+        current_city = start
+        
+        while unvisited:
+            next_city = min(unvisited, key=lambda city: instance.dist(current_city, city))
+            tour.append(next_city)
+            unvisited.remove(next_city)
+            current_city = next_city
+        
+        dist = instance.tour_dist(tour)
+        if dist < best_dist:
+            best_dist = dist
+            best_tour = tour
+            
+    return best_tour
+
+
+def tour_farthest_insertion(instance, verbose=False):
+    """ Farthest Insertion Heuristic. O(N^2). """
+    n = instance.dimension
+    
+    tour = [0]
+    unvisited = list(range(1, n))
+    farthest = max(unvisited, key=lambda c: instance.dist(0, c))
+    tour.append(farthest)
+    unvisited.remove(farthest)
+    
+    # Pré-calcul des distances minimales au tour pour chaque ville non visitée
+    min_dist_to_tour = {city: min(instance.dist(city, node) for node in tour) for city in unvisited}
+
+    step = 0
+    while unvisited:
+        step += 1
+        if verbose and step % 100 == 0:
+            print(f"Insertion: {step}/{n} \r", end="")
+
+        farthest_city = max(unvisited, key=lambda c: min_dist_to_tour[c]) # la ville la plus loin des noeuds du tour
+        
+        best_cost = float('inf')
+        insert_idx = -1
+        
+        len_tour = len(tour)
+        for i in range(len_tour): # trouver la meilleure arête où insérer
+            u, v = tour[i], tour[(i + 1) % len_tour]
+            cost = instance.dist(u, farthest_city) + instance.dist(farthest_city, v) - instance.dist(u, v)
+            if cost < best_cost:
+                best_cost = cost
+                insert_idx = i + 1
+        
+        tour.insert(insert_idx, farthest_city)
+        unvisited.remove(farthest_city)
+        del min_dist_to_tour[farthest_city]
+        
+        # Màj des distances minimales pour les restants
+        for city in unvisited:
+            d = instance.dist(city, farthest_city)
+            if d < min_dist_to_tour[city]:
+                min_dist_to_tour[city] = d
+
+    return tour
+
+
 def tour_strip(instance):
     """ Trie par 1 coordonnée (X ou Y), divise en sqrt(N) bandes, alterne le sens de parcours. Prend le meilleur des 2 dimensions. O(N log N)."""
     n = instance.dimension
@@ -140,6 +213,114 @@ def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
 
         if time.time() - start_time >= max_time_sec:
             improved = False
+
+    return tour
+
+
+def tour_brute_force(instance, limit_nodes=None, verbose=False):
+    """ Résolution exacte par Brute Force. O(n!). Limite: Environ n=10-11. """
+    if verbose:
+        print(f"\n--- Lancement Brute Force TSP sur {instance.dimension} villes ---")
+    
+    if limit_nodes is None:
+        n = instance.dimension
+    else:
+        n = min(limit_nodes, instance.dimension)
+    nodes = list(range(n))
+    
+    other_cities = [i for i in nodes if i != 0]
+    best_tour = None
+    best_dist = float('inf')
+    total_permutations = math.factorial(n - 1)
+    checked = 0
+    
+    if verbose:
+        print(f"Total permutations à vérifier: {total_permutations}")
+    
+    for perm in itertools.permutations(other_cities):
+        checked += 1
+        if verbose:
+            print(f"Brute Force TSP: Vérification {checked}/{total_permutations}      \r", end="")
+        
+        tour = [0] + list(perm)
+        dist = instance.tour_dist(tour)
+        
+        if dist < best_dist:
+            best_dist = dist
+            best_tour = tour
+            
+    if verbose:
+        print(f"\nBrute Force TSP Optimal Distance: {best_dist:.2f}")
+    
+    return best_tour
+
+
+def tour_held_karp(instance, verbose=False):
+    """ Held-Karp Algorithm pour Résolution exacte de tour. O(n^2 * 2^n). Limite: Environ n=20. """
+    n = instance.dimension
+    toutes_les_villes = set(range(n))
+    
+    # memo[(ensemble_villes, ville_actuelle)] = (distance_min, ville_parente)
+    memo = {}
+
+    # Chemins directs de la ville 0 vers chaque ville i
+    for i in range(1, n):
+        ensemble_initial = frozenset([0, i])
+        memo[(ensemble_initial, i)] = (instance.dist(0, i), 0)
+
+    # Calcul des sous-ensembles
+    for taille in range(3, n + 1):
+        if verbose:
+            print(f"Held-Karp: Analyse des groupes de {taille} villes...\r", end="")
+        
+        # On génère toutes les combinaisons de villes de taille 'taille' qui contiennent la ville 0
+        villes_sans_zero = range(1, n)
+        for combinaison in itertools.combinations(villes_sans_zero, taille - 1):
+            ensemble_actuel = frozenset(combinaison) | frozenset([0])
+
+            # Pour chaque ville du groupe, on imagine qu'elle est la dernière étape
+            for ville_actuelle in combinaison:
+                # L'ensemble précédent est le même groupe, sans la ville où on est
+                ensemble_precedent = ensemble_actuel - frozenset([ville_actuelle])
+                
+                options = []
+                # On cherche parmi les villes du groupe précédent quelle était la meilleure étape avant
+                for ville_precedente in ensemble_precedent:
+                    if (ensemble_precedent, ville_precedente) in memo:
+                        dist_jusque_la, _ = memo[(ensemble_precedent, ville_precedente)]
+                        cout_total = dist_jusque_la + instance.dist(ville_precedente, ville_actuelle)
+                        options.append((cout_total, ville_precedente))
+                
+                if options:
+                    memo[(ensemble_actuel, ville_actuelle)] = min(options)
+
+    # On prend l'ensemble de toutes les villes et on cherche le meilleur retour vers 0
+    ensemble_complet = frozenset(range(n))
+    
+    resultats_finaux = []
+    for i in range(1, n):
+        if (ensemble_complet, i) in memo:
+            distance_totale = memo[(ensemble_complet, i)][0] + instance.dist(i, 0)
+            resultats_finaux.append((distance_totale, i))
+            
+    cout_final, derniere_ville = min(resultats_finaux)
+
+    # Reconstruction
+    tour = []
+    ville_courante = derniere_ville
+    ensemble_courant = ensemble_complet
+    
+    while ville_courante != 0:
+        tour.append(ville_courante)
+        _, ville_parente = memo[(ensemble_courant, ville_courante)]
+        ensemble_courant = ensemble_courant - frozenset([ville_courante])
+        ville_courante = ville_parente
+    
+    tour.append(0)
+    tour.reverse()
+    
+    if verbose:
+        print(f"\nDistance optimale : {cout_final:.2f}")
 
     return tour
 
@@ -282,6 +463,51 @@ def items_bitflip(instance, tour, collected_items_list, algo_type='ttp', Kw=None
                     
     return current_collected
 
+
+def items_brute_force(instance, tour, limit_items=None, verbose=False, algo_type='ttp', Kw=None):
+    """ Essaye toutes les combinaisons d'items pour un tour fixe. O(2^m), m=items """
+    if verbose:
+        print(f"\n--- Lancement Brute Force Items ({algo_type.upper()}) sur tour fixe de {instance.dimension} villes ---")
+    
+    if algo_type == 'kctsp':
+        if Kw is None: raise ValueError("Kw doit être fourni")
+        calc_score = lambda t, c: instance.evaluate_kctsp(t, c, Kw)
+    else:
+        calc_score = lambda t, c: instance.evaluate_ttp(t, c)
+
+    all_items = []
+    for city_idx, items in instance.items.items():
+        for item in items:
+            all_items.append(item)
+    
+    if limit_items is not None:
+        all_items = all_items[:limit_items]
+    
+    m = len(all_items)
+    n_total_solutions = 2**m
+    if verbose: print(f"Total de solutions: {n_total_solutions}")
+    
+    best_score = -float('inf')
+    best_items = None
+    
+    for item_mask in range(2**m):
+        selected_items = set()
+        total_weight = 0            
+        for i, item in enumerate(all_items):
+            if item_mask & (1 << i): # check if bit i is set
+                selected_items.add(item['id'])
+                total_weight += item['w']
+        
+        if total_weight > instance.capacity:
+            continue
+        
+        score = calc_score(tour, selected_items)
+        if score > best_score:
+            best_score = score
+            best_items = selected_items.copy()
+    
+    if verbose: print(f"Score {algo_type.upper()} (brute force items): {best_score:.2f}     ")
+    return best_items
 
 
 
@@ -672,7 +898,7 @@ def solve_kctsp_pulp_literature(instance, Kw=1.0, time_limit=60, solver='CBC', v
         return None, None
 
 # Simulated Annealing
-def solve_sa(instance, initial_tour, initial_items=None, iterations=None, max_time_sec=None, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
+def solve_sa(instance, initial_tour, initial_items=None, iterations=None, max_time_sec=10, T_start=50.0, T_end=0.005, verbose=True, algo_type='ttp', Kw=0.0001):
     """ 
     Simulated Annealing pour TTP (tour + packing)
     
