@@ -81,23 +81,23 @@ def get_algorithms(mode):
     algos = {}
 
     # 1. Random
-    algos['Random'] = lambda inst: run_algo(ttp_algorithms.solve_random_tour, inst)
+    algos['Random'] = lambda inst: run_algo(ttp_algorithms.solve_random, inst)
 
     # 2. NN
     def algo_nn(inst):
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
-        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        tour = ttp_algorithms.tour_nearest_neighbor(inst)
+        items = ttp_algorithms.items_dist_profit_weight_ratio(inst, tour)
         return (tour, items)
     algos['NN'] = lambda inst: run_algo(algo_nn, inst)
 
     # 3. NN + 2-Opt + Distance P/W Ratio
     def algo_nn_2opt(inst):
         t_start = time.time()
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
+        tour = ttp_algorithms.tour_nearest_neighbor(inst)
         elapsed = time.time() - t_start
         t_remaining = max(0.1, TIME_CUTOFF - elapsed)
-        tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=t_remaining)
-        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        tour = ttp_algorithms.tour_2opt(inst, tour, max_time_sec=t_remaining)
+        items = ttp_algorithms.items_dist_profit_weight_ratio(inst, tour)
         t_total = time.time() - t_start
         score = inst.evaluate_kctsp(tour, items, Kw=KW_KCTSP) if mode == 'kctsp' else inst.evaluate_ttp(tour, items)
         return score, t_total
@@ -106,17 +106,17 @@ def get_algorithms(mode):
     # 4. NN + 2-Opt + Distance P/W Ratio + BitFlip
     def algo_nn_2opt_bitflip(inst):
         t_start = time.time()
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
+        tour = ttp_algorithms.tour_nearest_neighbor(inst)
         elapsed = time.time() - t_start
         t_remaining = max(0.2, TIME_CUTOFF - elapsed)
         
         time_2opt = t_remaining / 2
-        tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=time_2opt)
-        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        tour = ttp_algorithms.tour_2opt(inst, tour, max_time_sec=time_2opt)
+        items = ttp_algorithms.items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
         time_bitflip = max(0.1, TIME_CUTOFF - elapsed)
-        tour, items = ttp_algorithms.solve_bitflip_packing(
+        items = ttp_algorithms.items_bitflip(
             inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_bitflip
         )
         t_total = time.time() - t_start
@@ -127,10 +127,10 @@ def get_algorithms(mode):
     # 5. NN + SA
     def algo_nn_sa(inst):
         t_start = time.time()
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
-        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        tour = ttp_algorithms.tour_nearest_neighbor(inst)
+        items = ttp_algorithms.items_dist_profit_weight_ratio(inst, tour)
         # SA runs fixed iterations
-        tour, items = ttp_algorithms.solve_with_sa(
+        tour, items = ttp_algorithms.solve_sa(
             inst, initial_tour=tour, initial_items=items,
             iterations=10000, T_start=100.0, T_end=0.01, verbose=False, # varying these parameters can make a difference
             algo_type=mode, Kw=KW_KCTSP
@@ -143,19 +143,19 @@ def get_algorithms(mode):
     # 6. Full Pipeline (NN + 2-Opt + BitFlip + SA)
     def algo_full_pipeline(inst):
         t_start = time.time()
-        tour = ttp_algorithms.nearest_neighbor_tour(inst)
+        tour = ttp_algorithms.tour_nearest_neighbor(inst)
         elapsed = time.time() - t_start
         t_remaining = max(0.3, TIME_CUTOFF - elapsed)
         
         time_2opt = t_remaining * 0.25
-        tour = ttp_algorithms.get_2opt_tour(inst, tour, max_time_sec=time_2opt)
-        _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, tour)
+        tour = ttp_algorithms.tour_2opt(inst, tour, max_time_sec=time_2opt)
+        items = ttp_algorithms.items_dist_profit_weight_ratio(inst, tour)
         
         elapsed = time.time() - t_start
         time_bitflip = max(0.1, (TIME_CUTOFF - elapsed) * 0.5)
-        tour, items = ttp_algorithms.solve_bitflip_packing(inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_bitflip)
+        items = ttp_algorithms.items_bitflip(inst, tour, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=time_bitflip)
         
-        tour, items = ttp_algorithms.solve_with_sa(
+        tour, items = ttp_algorithms.solve_sa(
             inst, initial_tour=tour, initial_items=items,
             iterations=10000, T_start=100.0, T_end=0.01, verbose=False,
             algo_type=mode, Kw=KW_KCTSP

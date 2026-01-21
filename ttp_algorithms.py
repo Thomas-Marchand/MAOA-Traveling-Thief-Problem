@@ -6,27 +6,8 @@ import pulp
 import time
 
 
-def solve_random_tour(instance):
-    """ Random et Greedy packing """
-    tour = list(range(instance.dimension))
-    cities_to_shuffle = tour[1:]
-    random.shuffle(cities_to_shuffle)
-    tour[1:] = cities_to_shuffle
-    collected = set()
-    current_weight = 0
-    all_items = []
-    for node_idx, items in instance.items.items():
-        for it in items:
-            all_items.append(it)
-    random.shuffle(all_items) # Random
-    # all_items.sort(key=lambda x: x['p']/x['w'], reverse=True) # Greedy
-    for it in all_items:
-        if current_weight + it['w'] <= instance.capacity:
-            collected.add(it['id'])
-            current_weight += it['w']
-    return tour, collected
-
-def nearest_neighbor_tour(instance, verbose=False):
+# ---=== TOUR ===---
+def tour_nearest_neighbor(instance, verbose=False):
     """ Nearest Neighbor Heuristic """
     n = instance.dimension
     unvisited = set(range(1, n))
@@ -43,7 +24,7 @@ def nearest_neighbor_tour(instance, verbose=False):
     return tour
 
 
-def strip_tour(instance):
+def tour_strip(instance):
     """ Sorts by X, splits into sqrt(N) strips, alternates up/down movement. O(N log N) """
     n = instance.dimension
     # keep original indices
@@ -73,7 +54,7 @@ def strip_tour(instance):
     return tour
 
 
-def z_order_curve_tour(instance):
+def tour_z_order(instance):
     """ Sorts based on Z-order curve by interleaving bits of X and Y. O(N log N) """
     # coordinates -> int for bit manipulation
     xs = [p[0] for p in instance.nodes]
@@ -110,67 +91,7 @@ def z_order_curve_tour(instance):
     return tour
 
 
-def items_by_profit_weight_ratio(instance, verbose=False):
-    """ Retourne la section des items triés par ratio profit/poids """
-    collected = set()
-    current_weight = 0
-    all_items = []
-    for node_idx, items in instance.items.items():
-        for i, it in enumerate(items):
-            if verbose:
-                print(f"Adding item: {i}/{len(items)}     \r", end="")
-            all_items.append(it)
-    all_items.sort(key=lambda x: x['p']/x['w'], reverse=True)
-    for i, it in enumerate(all_items):
-        if verbose:
-            print(f"Considering item: {i}/{len(all_items)}     \r", end="")
-        if current_weight + it['w'] <= instance.capacity:
-            collected.add(it['id'])
-            current_weight += it['w']
-
-    return collected
-
-def solve_items_dist_profit_weight_ratio(instance, tour):
-    """ Conserve le tour donné (ex: NN), mais optimise le sac à dos en prenant en compte la distance restante jusqu'à la fin """
-    n = len(tour)
-    
-    dist_to_end = {} # distances du sommet v jusqu'au dépôt en suivant le reste du tour
-    current_distance = 0
-    
-    cycle = tour if tour[-1] == tour[0] else tour + [tour[0]] # fermer le cycle si besoin
-    
-    accumulated_dist = 0
-    for i in range(len(cycle) - 2, -1, -1): # de la fin vers le début
-        u = cycle[i]
-        v = cycle[i+1]
-        d = instance.dist(u, v)
-        accumulated_dist += d
-        dist_to_end[u] = accumulated_dist
-    all_items_with_score = []
-    eps = 1.0
-    for city_idx, items in instance.items.items():
-        if city_idx not in dist_to_end: continue # Cas ville non visitée (ne devrait pas arriver)
-        d_rem = dist_to_end[city_idx]
-        
-        for item in items:
-            # Heuristique: Un objet est bon s'il a bcp de profit, peu de poids et qu'on le porte sur une petite distance.
-            score = item['p'] / (item['w'] * (d_rem + eps)) # P / (W * D)
-            all_items_with_score.append({'item': item, 'score': score})
-    all_items_with_score.sort(key=lambda x: x['score'], reverse=True)
-    collected = set()
-    current_weight = 0
-    
-    for entry in all_items_with_score:
-        it = entry['item']
-        if current_weight + it['w'] <= instance.capacity:
-            collected.add(it['id'])
-            current_weight += it['w']
-            
-    return tour, collected
-
-
-
-def get_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
+def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
     """ Génère un tour avec NN puis l'améliore avec 2-Opt (décroisement des arêtes)"""
     if not tour:
         tour = nearest_neighbor_tour(instance, verbose=verbose)
@@ -212,7 +133,69 @@ def get_2opt_tour(instance, tour, max_time_sec=60, verbose=False):
     return tour
 
 
-def solve_bitflip_packing(instance, tour, collected_items_list, algo_type='ttp', Kw=None, max_time_sec=60, verbose=False):
+
+
+
+# ---=== ITEMS ===---
+def items_profit_weight_ratio(instance, verbose=False):
+    """ Retourne la section des items triés par ratio profit/poids """
+    collected = set()
+    current_weight = 0
+    all_items = []
+    for node_idx, items in instance.items.items():
+        for i, it in enumerate(items):
+            if verbose:
+                print(f"Adding item: {i}/{len(items)}     \r", end="")
+            all_items.append(it)
+    all_items.sort(key=lambda x: x['p']/x['w'], reverse=True)
+    for i, it in enumerate(all_items):
+        if verbose:
+            print(f"Considering item: {i}/{len(all_items)}     \r", end="")
+        if current_weight + it['w'] <= instance.capacity:
+            collected.add(it['id'])
+            current_weight += it['w']
+
+    return collected
+
+
+def items_dist_profit_weight_ratio(instance, tour):
+    """ Conserve le tour donné mais optimise le sac à dos en prenant en compte la distance restante jusqu'à la fin """
+    n = len(tour)
+    
+    dist_to_end = {} # distances du sommet v jusqu'au dépôt en suivant le reste du tour
+    current_distance = 0
+    
+    accumulated_dist = 0
+    for i in range(len(tour) - 2, -1, -1): # de la fin vers le début
+        u = tour[i]
+        v = tour[i+1]
+        d = instance.dist(u, v)
+        accumulated_dist += d
+        dist_to_end[u] = accumulated_dist
+    all_items_with_score = []
+    eps = 1.0
+    for city_idx, items in instance.items.items():
+        if city_idx not in dist_to_end: continue # Cas ville non visitée (ne devrait pas arriver)
+        d_rem = dist_to_end[city_idx]
+        
+        for item in items:
+            # Heuristique: Un objet est bon s'il a bcp de profit, peu de poids et qu'on le porte sur une petite distance.
+            score = item['p'] / (item['w'] * (d_rem + eps)) # P / (W * D)
+            all_items_with_score.append({'item': item, 'score': score})
+    all_items_with_score.sort(key=lambda x: x['score'], reverse=True)
+    collected = set()
+    current_weight = 0
+    
+    for entry in all_items_with_score:
+        it = entry['item']
+        if current_weight + it['w'] <= instance.capacity:
+            collected.add(it['id'])
+            current_weight += it['w']
+            
+    return collected
+
+
+def items_bitflip(instance, tour, collected_items_list, algo_type='ttp', Kw=None, max_time_sec=60, verbose=False):
     """
     Optimise le choix des objets (Bit-Flip) pour un tour fixe.
     algo_type: 'ttp' (défaut) ou 'kctsp'.
@@ -270,12 +253,35 @@ def solve_bitflip_packing(instance, tour, collected_items_list, algo_type='ttp',
                 improved = False
                 break
                     
-    return tour, current_collected
+    return current_collected
 
 
 
-# Brute force (TTP - Enumeration complète)
-def solve_with_brute_force(instance, limit_nodes=None, verbose=True, objective='ttp', Kw=None):
+
+# FULL SOLVE (both tour + items)
+
+def solve_random(instance):
+    """ Random et Greedy packing """
+    tour = list(range(instance.dimension))
+    cities_to_shuffle = tour[1:]
+    random.shuffle(cities_to_shuffle)
+    tour[1:] = cities_to_shuffle
+    collected = set()
+    current_weight = 0
+    all_items = []
+    for node_idx, items in instance.items.items():
+        for it in items:
+            all_items.append(it)
+    random.shuffle(all_items) # Random
+    # all_items.sort(key=lambda x: x['p']/x['w'], reverse=True) # Greedy
+    for it in all_items:
+        if current_weight + it['w'] <= instance.capacity:
+            collected.add(it['id'])
+            current_weight += it['w']
+    return tour, collected
+
+# Brute force (Enumeration complète)
+def solve_brute_force(instance, limit_nodes=None, verbose=True, objective='ttp', Kw=None):
     """ Tries all possible tours and item selections. O(n! * 2^m), n=cities, m=items """
     if verbose: print(f"\n--- Lancement Brute Force ({objective.upper()}) sur {instance.dimension} villes ---")
 
@@ -654,7 +660,7 @@ def solve_kctsp_pulp_literature(instance, Kw=1.0, time_limit=60, solver='CBC', v
         return None, None
 
 # Simulated Annealing
-def solve_with_sa(instance, initial_tour, initial_items=None, iterations=None, max_time_sec=None, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
+def solve_sa(instance, initial_tour, initial_items=None, iterations=None, max_time_sec=None, T_start=100.0, T_end=0.001, verbose=True, algo_type='ttp', Kw=0.0001):
     """ 
     Simulated Annealing pour TTP (tour + packing)
     

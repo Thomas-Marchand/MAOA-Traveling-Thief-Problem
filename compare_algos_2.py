@@ -122,28 +122,28 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
         if scenario_id == '1.1':
             def random_algo(inst):
                 s = time.time()
-                tour, _ = ttp_algorithms.solve_random_tour(inst)
+                tour, _ = ttp_algorithms.solve_random(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Random'] = random_algo
             
             def nn_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.nearest_neighbor_tour(inst)
+                tour = ttp_algorithms.tour_nearest_neighbor(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Nearest Neighbor'] = nn_algo
             
             def strip_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.strip_tour(inst)
+                tour = ttp_algorithms.tour_strip(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Strip'] = strip_algo
             
             def z_order_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.z_order_curve_tour(inst)
+                tour = ttp_algorithms.tour_z_order(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Z-Order'] = z_order_algo
@@ -152,61 +152,61 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
         elif scenario_id == '1.2':
             def random_algo(inst):
                 s = time.time()
-                tour, _ = ttp_algorithms.solve_random_tour(inst)
+                tour, _ = ttp_algorithms.solve_random(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Random'] = random_algo
             
             def nn_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.nearest_neighbor_tour(inst)
+                tour = ttp_algorithms.tour_nearest_neighbor(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Nearest Neighbor'] = nn_algo
             
             def strip_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.strip_tour(inst)
+                tour = ttp_algorithms.tour_strip(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Strip'] = strip_algo
             
             def z_order_algo(inst):
                 s = time.time()
-                tour = ttp_algorithms.z_order_curve_tour(inst)
+                tour = ttp_algorithms.tour_z_order(inst)
                 dist = inst.tour_dist(tour)
                 return dist, time.time() - s
             algos['Z-Order'] = z_order_algo
             
             def random_2opt(inst):
                 s = time.time()
-                t, _ = ttp_algorithms.solve_random_tour(inst)
+                t, _ = ttp_algorithms.solve_random(inst)
                 rem = max(0.01, TIME_CUTOFF - (time.time() - s))
-                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Random -> 2-Opt'] = random_2opt
 
             def nn_2opt(inst):
                 s = time.time()
-                t = ttp_algorithms.nearest_neighbor_tour(inst)
+                t = ttp_algorithms.tour_nearest_neighbor(inst)
                 rem = max(0.01, TIME_CUTOFF - (time.time() - s))
-                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Nearest Neighbor -> 2-Opt'] = nn_2opt
 
             def strip_2opt(inst):
                 s = time.time()
-                t = ttp_algorithms.strip_tour(inst)
+                t = ttp_algorithms.tour_strip(inst)
                 rem = max(0.01, TIME_CUTOFF - (time.time() - s))
-                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Strip -> 2-Opt'] = strip_2opt
 
             def z_order_2opt(inst):
                 s = time.time()
-                t = ttp_algorithms.z_order_curve_tour(inst)
+                t = ttp_algorithms.tour_z_order(inst)
                 rem = max(0.01, TIME_CUTOFF - (time.time() - s))
-                t = ttp_algorithms.get_2opt_tour(inst, t, max_time_sec=rem)
+                t = ttp_algorithms.tour_2opt(inst, t, max_time_sec=rem)
                 return inst.tour_dist(t), time.time() - s
             algos['Z-Order -> 2-Opt'] = z_order_2opt
 
@@ -224,61 +224,61 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 if isinstance(t, tuple): t = t[0]
                 
                 if item_type == 'pw':
-                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                    items = ttp_algorithms.items_profit_weight_ratio(inst)
                 else:
-                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                    items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
                 return calc_score(inst, t, items), time.time() - s
 
-            algos['Random -> P/W'] = lambda i: run_strat(i, lambda x: ttp_algorithms.solve_random_tour(x), 'pw')
-            algos['Random -> Dist P/W'] = lambda i: run_strat(i, lambda x: ttp_algorithms.solve_random_tour(x), 'distpw')
+            algos['Random -> P/W'] = lambda i: run_strat(i, lambda x: ttp_algorithms.solve_random(x), 'pw')
+            algos['Random -> Dist P/W'] = lambda i: run_strat(i, lambda x: ttp_algorithms.solve_random(x), 'distpw')
             
-            algos['NN -> P/W'] = lambda i: run_strat(i, ttp_algorithms.nearest_neighbor_tour, 'pw')
-            algos['NN -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.nearest_neighbor_tour, 'distpw')
+            algos['NN -> P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_nearest_neighbor, 'pw')
+            algos['NN -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_nearest_neighbor, 'distpw')
             
-            def get_nn_2opt(x): return ttp_algorithms.get_2opt_tour(x, ttp_algorithms.nearest_neighbor_tour(x), max_time_sec=TIME_CUTOFF/2)
+            def get_nn_2opt(x): return ttp_algorithms.tour_2opt(x, ttp_algorithms.tour_nearest_neighbor(x), max_time_sec=TIME_CUTOFF/2)
             algos['NN -> 2Opt -> P/W'] = lambda i: run_strat(i, get_nn_2opt, 'pw')
             algos['NN -> 2Opt -> Dist P/W'] = lambda i: run_strat(i, get_nn_2opt, 'distpw')
 
-            algos['Strip -> P/W'] = lambda i: run_strat(i, ttp_algorithms.strip_tour, 'pw')
-            algos['Strip -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.strip_tour, 'distpw')
+            algos['Strip -> P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_strip, 'pw')
+            algos['Strip -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_strip, 'distpw')
             
-            algos['Z-Order -> P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'pw')
-            algos['Z-Order -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.z_order_curve_tour, 'distpw')
+            algos['Z-Order -> P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_z_order, 'pw')
+            algos['Z-Order -> Dist P/W'] = lambda i: run_strat(i, ttp_algorithms.tour_z_order, 'distpw')
 
         # 2.2 BitFlip Impact
         elif scenario_id == '2.2':
             def run_bitflip_chain(inst, item_strategy):
                 s = time.time()
-                t = ttp_algorithms.nearest_neighbor_tour(inst)
+                t = ttp_algorithms.tour_nearest_neighbor(inst)
                 items = set()
                 
                 if item_strategy == 'pw':
-                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                    items = ttp_algorithms.items_profit_weight_ratio(inst)
                 elif item_strategy == 'distpw':
-                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                    items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
 
             # Baselines
             def nn_no_items(inst):
                 s = time.time()
-                t = ttp_algorithms.nearest_neighbor_tour(inst)
+                t = ttp_algorithms.tour_nearest_neighbor(inst)
                 return calc_score(inst, t, []), time.time() - s
             algos['NN -> No Items'] = nn_no_items
             
             # def nn_pw(inst):
             #     s = time.time()
-            #     t = ttp_algorithms.nearest_neighbor_tour(inst)
-            #     items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+            #     t = ttp_algorithms.tour_nearest_neighbor(inst)
+            #     items = ttp_algorithms.items_profit_weight_ratio(inst)
             #     return calc_score(inst, t, items), time.time() - s
             # algos['NN -> P/W'] = nn_pw
             
             # def nn_distpw(inst):
             #     s = time.time()
-            #     t = ttp_algorithms.nearest_neighbor_tour(inst)
-            #     _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            #     t = ttp_algorithms.tour_nearest_neighbor(inst)
+            #     # items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             #     return calc_score(inst, t, items), time.time() - s
             # algos['NN -> Dist P/W'] = nn_distpw
 
@@ -289,30 +289,30 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
 
             def run_bitflip_chain_strip(inst, item_strategy):
                 s = time.time()
-                t = ttp_algorithms.strip_tour(inst)
+                t = ttp_algorithms.tour_strip(inst)
                 items = set()
                 
                 if item_strategy == 'pw':
-                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                    items = ttp_algorithms.items_profit_weight_ratio(inst)
                 elif item_strategy == 'distpw':
-                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                    items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
 
             def run_bitflip_chain_z_order(inst, item_strategy):
                 s = time.time()
-                t = ttp_algorithms.z_order_curve_tour(inst)
+                t = ttp_algorithms.tour_z_order(inst)
                 items = set()
                 
                 if item_strategy == 'pw':
-                    items = ttp_algorithms.items_by_profit_weight_ratio(inst)
+                    items = ttp_algorithms.items_profit_weight_ratio(inst)
                 elif item_strategy == 'distpw':
-                    _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                    items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
                 
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
-                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
             
             algos['Strip -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_strip(i, 'distpw')
@@ -351,27 +351,27 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             s = time.time()
             # Tour
             if '2Opt' in setup:
-                t = ttp_algorithms.get_2opt_tour(inst, ttp_algorithms.nearest_neighbor_tour(inst), max_time_sec=SA_SET_TIME*0.2)
+                t = ttp_algorithms.tour_2opt(inst, ttp_algorithms.tour_nearest_neighbor(inst), max_time_sec=SA_SET_TIME*0.2)
             elif 'NN' in setup:
-                t = ttp_algorithms.nearest_neighbor_tour(inst)
+                t = ttp_algorithms.tour_nearest_neighbor(inst)
             else:
-                t, _ = ttp_algorithms.solve_random_tour(inst) # Pure SA
+                t, _ = ttp_algorithms.solve_random(inst) # Pure SA
             
             # Items
             items = set()
             if 'distpw' in setup:
-                _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+                items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             
             # BitFlip
             if 'BitFlip' in setup:
                 rem = max(0.1, (SA_SET_TIME - (time.time() - s)) * 0.3)
-                t, items = ttp_algorithms.solve_bitflip_packing(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
             
-            # SA with time budget (calibration handled inside solve_with_sa)
+            # SA with time budget (calibration handled inside solve_sa)
             time_used = time.time() - s
             sa_budget = max(0.01, SA_SET_TIME - time_used)  # Minimum 10ms to avoid edge cases
             
-            t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), max_time_sec=sa_budget, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+            t, items = ttp_algorithms.solve_sa(inst, t, list(items), max_time_sec=sa_budget, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             
             return calc_score(inst, t, items), time.time() - s
 
@@ -389,7 +389,7 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
 
         def random_algo(inst):
             s = time.time()
-            tour, items = ttp_algorithms.solve_random_tour(inst)
+            tour, items = ttp_algorithms.solve_random(inst)
             return calc_score(inst, tour, items), time.time() - s
         algos['Random'] = random_algo
 
@@ -398,59 +398,59 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             def run_bf(inst):
                 if inst.dimension >= 10: return None, 0 
                 s = time.time()
-                t, i = ttp_algorithms.solve_with_brute_force(inst, verbose=False, objective=mode, Kw=KW_KCTSP)
+                t, i = ttp_algorithms.solve_brute_force(inst, verbose=False, objective=mode, Kw=KW_KCTSP)
                 return calc_score(inst, t, i), time.time() - s
             algos['Brute Force'] = run_bf
         
         def nn_distpw(inst):
             s = time.time()
-            t = ttp_algorithms.nearest_neighbor_tour(inst)
-            _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            t = ttp_algorithms.tour_nearest_neighbor(inst)
+            items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             return calc_score(inst, t, items), time.time() - s
         algos['NN -> Dist P/W'] = nn_distpw
 
         def strip_distpw(inst):
             s = time.time()
-            t = ttp_algorithms.strip_tour(inst)
-            _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            t = ttp_algorithms.tour_strip(inst)
+            items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             return calc_score(inst, t, items), time.time() - s
         algos['Strip -> Dist P/W'] = strip_distpw
 
         def z_order_distpw(inst):
             s = time.time()
-            t = ttp_algorithms.z_order_curve_tour(inst)
-            _, items = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            t = ttp_algorithms.tour_z_order(inst)
+            items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             return calc_score(inst, t, items), time.time() - s
         algos['Z-Order -> Dist P/W'] = z_order_distpw
 
         def run_opt(inst):
             s = time.time()
-            t = ttp_algorithms.get_2opt_tour(inst, ttp_algorithms.nearest_neighbor_tour(inst), max_time_sec=TIME_CUTOFF*0.4)
-            _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
+            t = ttp_algorithms.tour_2opt(inst, ttp_algorithms.tour_nearest_neighbor(inst), max_time_sec=TIME_CUTOFF*0.4)
+            i = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
             return calc_score(inst, t, i), time.time() - s
         algos['NN -> 2Opt -> Dist P/W'] = run_opt
 
         def run_bitflip(inst):
             s = time.time()
-            t = ttp_algorithms.nearest_neighbor_tour(inst)
-            _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
-            t, i = ttp_algorithms.solve_bitflip_packing(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.5)
+            t = ttp_algorithms.tour_nearest_neighbor(inst)
+            i = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
+            i = ttp_algorithms.items_bitflip(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.5)
             return calc_score(inst, t, i), time.time() - s
         algos['NN -> Dist P/W -> BitFlip'] = run_bitflip
 
         def run_sa(inst):
             s = time.time()
-            t = ttp_algorithms.nearest_neighbor_tour(inst)
-            _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
-            t, i = ttp_algorithms.solve_with_sa(inst, t, list(i), iterations=2000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+            t = ttp_algorithms.tour_nearest_neighbor(inst)
+            i = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
+            t, i = ttp_algorithms.solve_sa(inst, t, list(i), iterations=2000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             return calc_score(inst, t, i), time.time() - s
         algos['NN -> Dist P/W -> SA'] = run_sa
 
         # Pure SA (1 second time budget)
         def run_pure_sa_1s(inst):
             s = time.time()
-            t, items = ttp_algorithms.solve_random_tour(inst)
-            t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), max_time_sec=1.0, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+            t, items = ttp_algorithms.solve_random(inst)
+            t, items = ttp_algorithms.solve_sa(inst, t, list(items), max_time_sec=1.0, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             return calc_score(inst, t, items), time.time() - s
         algos['SA (1s)'] = run_pure_sa_1s
 
@@ -458,17 +458,17 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
         # if scenario_id == '5.1_xlarge':
         #     def run_pure_sa(inst):
         #         s = time.time()
-        #         t, items = ttp_algorithms.solve_random_tour(inst)
-        #         t, items = ttp_algorithms.solve_with_sa(inst, t, list(items), iterations=1000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+        #         t, items = ttp_algorithms.solve_random(inst)
+        #         t, items = ttp_algorithms.solve_sa(inst, t, list(items), iterations=1000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
         #         return calc_score(inst, t, items), time.time() - s
         #     algos['SA (1000 iter)'] = run_pure_sa
 
         def run_all(inst):
             s = time.time()
-            t = ttp_algorithms.get_2opt_tour(inst, ttp_algorithms.nearest_neighbor_tour(inst), max_time_sec=TIME_CUTOFF*0.2)
-            _, i = ttp_algorithms.solve_items_dist_profit_weight_ratio(inst, t)
-            t, i = ttp_algorithms.solve_bitflip_packing(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.3)
-            t, i = ttp_algorithms.solve_with_sa(inst, t, list(i), iterations=2000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
+            t = ttp_algorithms.tour_2opt(inst, ttp_algorithms.tour_nearest_neighbor(inst), max_time_sec=TIME_CUTOFF*0.2)
+            i = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
+            i = ttp_algorithms.items_bitflip(inst, t, list(i), algo_type=mode, Kw=KW_KCTSP, max_time_sec=TIME_CUTOFF*0.3)
+            t, i = ttp_algorithms.solve_sa(inst, t, list(i), iterations=2000, algo_type=mode, Kw=KW_KCTSP, verbose=False)
             return calc_score(inst, t, i), time.time() - s
         algos['ALL Combined'] = run_all
 

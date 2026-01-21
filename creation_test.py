@@ -30,8 +30,8 @@ if __name__ == "__main__":
     # print(f"Distribution des items par ville (pour celles qui en ont) : {counts}")
 
     # Solve with NN + PWR
-    tour_nn = nearest_neighbor_tour(my_instance)
-    items_pwr = items_by_profit_weight_ratio(my_instance)
+    tour_nn = tour_nearest_neighbor(my_instance)
+    items_pwr = items_profit_weight_ratio(my_instance)
     print(f"Score TTP (Nearest Neighbor + Profit/Weight Ratio): {my_instance.evaluate_ttp(tour_nn, items_pwr):.2f}")
 
     # Solve with NN + Smart Packing
@@ -39,5 +39,5 @@ if __name__ == "__main__":
     print(f"Score TTP (Nearest Neighbor + Smart Packing): {my_instance.evaluate_ttp(tour_nn_smart, items_nn_smart):.2f}")
     
     # Solve with SA
-    tour_sa, items_sa = solve_with_sa(my_instance, tour_nn, items_pwr, iterations=10000, T_start=100.0, T_end=0.01, algo_type='ttp')
+    tour_sa, items_sa = solve_sa(my_instance, tour_nn, items_pwr, iterations=10000, T_start=100.0, T_end=0.01, algo_type='ttp')
     # my_instance.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False)

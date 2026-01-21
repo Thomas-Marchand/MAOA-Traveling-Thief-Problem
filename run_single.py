@@ -17,7 +17,7 @@ results = []
 # Random
 print("Random Tour + Random Packing")
 t0 = time.time()
-tour_rnd, items_rnd = algos.solve_random_tour(instance)
+tour_rnd, items_rnd = algos.solve_random(instance)
 dt_rnd = time.time() - t0
 
 kctsp_rnd = instance.evaluate_kctsp(tour_rnd, items_rnd, Kw)
@@ -27,8 +27,8 @@ results.append(("Random + Random", dt_rnd, kctsp_rnd, ttp_rnd))
 # Strips Tour + Dist/Profit/Weight Ratio Packing
 print("Strips Tour + Dist/P/W Ratio Packing")
 t0 = time.time()
-tour_strip = algos.strip_tour(instance)
-tour_strip, items_strip = algos.solve_items_dist_profit_weight_ratio(instance, tour_strip)
+tour_strip = algos.tour_strip(instance)
+items_strip = algos.items_dist_profit_weight_ratio(instance, tour_strip)
 dt_strip = time.time() - t0
 
 kctsp_strip = instance.evaluate_kctsp(tour_strip, items_strip, Kw)
@@ -38,8 +38,8 @@ results.append(("Strips + Dist/P/W", dt_strip, kctsp_strip, ttp_strip))
 # Z Order Tour + Dist/Profit/Weight Ratio Packing
 print("Z Order Tour + Dist/P/W Ratio Packing")
 t0 = time.time()
-tour_z_order = algos.z_order_curve_tour(instance)
-tour_z_order, items_z_order = algos.solve_items_dist_profit_weight_ratio(instance, tour_z_order)
+tour_z_order = algos.tour_z_order(instance)
+items_z_order = algos.items_dist_profit_weight_ratio(instance, tour_z_order)
 dt_z_order = time.time() - t0
 
 kctsp_z_order = instance.evaluate_kctsp(tour_z_order, items_z_order, Kw)
@@ -49,14 +49,24 @@ results.append(("Z Order + Dist/P/W", dt_z_order, kctsp_z_order, ttp_z_order))
 # NN + Dist/Profit/Weight Ratio
 # print("Nearest Neighbor + Dist/P/W Ratio Packing")
 # t0 = time.time()
-# tour_nn = algos.nearest_neighbor_tour(instance, verbose=True)
-# tour_nn, items_nn = algos.solve_items_dist_profit_weight_ratio(instance, tour_nn)
+# tour_nn = algos.tour_nearest_neighbor(instance, verbose=True)
+# items_nn = algos.items_dist_profit_weight_ratio(instance, tour_nn)
 # dt_nn = time.time() - t0
 
 # kctsp_nn = instance.evaluate_kctsp(tour_nn, items_nn, Kw)
 # ttp_nn = instance.evaluate_ttp(tour_nn, items_nn)
 # results.append(("NN + Dist/P/W", dt_nn, kctsp_nn, ttp_nn))
 
+# 2-Opt after Z Order + Dist/Profit/Weight Ratio
+# print("2-Opt after Z Order + Dist/P/W Ratio Packing")
+# t0 = time.time()
+# tour_2opt = algos.tour_2opt(instance, tour_z_order, max_time_sec=60, verbose=True)
+# items_2opt = algos.items_dist_profit_weight_ratio(instance, tour_2opt)
+# dt_2opt = time.time() - t0
+
+# kctsp_2opt = instance.evaluate_kctsp(tour_2opt, items_2opt, Kw)
+# ttp_2opt = instance.evaluate_ttp(tour_2opt, items_2opt)
+# results.append(("Z Order -> 2Opt + Dist/P/W", dt_2opt, kctsp_2opt, ttp_2opt))
 
 # --- Table ---
 print("\n" + "="*111)
