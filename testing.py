@@ -8,11 +8,11 @@ from ttp_algorithms import *
 
 if __name__ == "__main__":
     print("\n\n\t\t*** TTP Solver ***")
-    # FILE = "data/a5_n4.ttp"
+    FILE = "data/a5_n4.ttp"
     # FILE = "data/generated_19_10.ttp"
 
     # FILE = "data/a280_n279_bounded-strongly-corr_01.ttp"
-    FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
+    # FILE = "data/a280_n1395_uncorr-similar-weights_05.ttp"
     # FILE = "data/a280_n2790_uncorr_10.ttp"
 
     # FILE = "data/fnl4461_n4460_bounded-strongly-corr_01.ttp"
@@ -141,6 +141,7 @@ if __name__ == "__main__":
     # new SA with 1s budget
     tour_sa, items_sa = solve_with_sa(inst, tour_nn, items_pwr, max_time_sec=1.0, algo_type='ttp', verbose=True)
     print(f"Score TTP (Simulated Annealing 1s - from Nearest Neighbor & Profit Weight Ratio): {inst.evaluate_ttp(tour_sa, items_sa):.2f}")
+    inst.plot_solution(tour_sa, items_sa, title="Méthode Heuristique: SIMULATED ANNEALING (TTP, Full Instance)", sub_nodes_count=None, base_height=12, full_detail=False, objective='ttp')
 
     # new SA with 1s budget from bit flip packing after 2-opt + Dist P/W Packing
     tour_sa, items_sa = solve_with_sa(inst, tour_bitflip, items_bitflip, max_time_sec=1.0, algo_type='ttp', verbose=True)

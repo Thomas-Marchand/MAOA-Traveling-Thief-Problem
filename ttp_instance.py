@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 import matplotlib.colors as mcolors
 import numpy as np
+import time
 
 
 class TTPInstance:
@@ -134,8 +135,9 @@ class TTPInstance:
         return current_profit - (total_time * self.renting_ratio)
     
 
-    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=True, objective='ttp', Kw=1.0):
+    def plot_solution(self, tour, collected_items, title, sub_nodes_count=None, base_height=12, full_detail=True, objective='ttp', Kw=1.0, show=True, verbose=False):
         """ Affiche la solution avec les paramètres demandés """
+        if verbose: print("Preparing plot...")
         limit = min(sub_nodes_count, len(self.nodes)) if sub_nodes_count else len(self.nodes)
         visible_nodes_indices = range(limit)
         
@@ -212,14 +214,17 @@ class TTPInstance:
                     fontsize = 6
                 
                 ax.text(mid_x, mid_y, label, fontsize=fontsize, ha='center', bbox=dict(boxstyle='round, pad=0.3', facecolor='white', alpha=0.7, edgecolor='gray'), zorder=5)
-
+        
+        if verbose: print("Plotting nodes...")
         # Villes
         ax.scatter(X, Y, c='cornflowerblue', s=120, edgecolors='k', zorder=2)
         ax.scatter(X[0], Y[0], c='red', marker='s', s=180, edgecolors='k', zorder=3, label='Dépôt') # Dépôt
         for i in visible_nodes_indices:
             ax.text(X[i], Y[i] + node_label_offset, str(i+1), fontsize=10, ha='center', color='navy', fontweight='bold')
+        
 
-        # Items (mapping couleur/taille)
+        # Items (mapping couleur/taille) - VECTORIZED for performance
+        if verbose: print("Plotting items...")
         collected_set = set(collected_items) if collected_items else set()
         all_p = [it['p'] for n_idx, it_list in self.items.items() for it in it_list if n_idx < limit]
         all_w = [it['w'] for n_idx, it_list in self.items.items() for it in it_list if n_idx < limit]
@@ -231,6 +236,10 @@ class TTPInstance:
             max_w = max(all_w)
             w_range = max_w - min_w if max_w > min_w else 1
 
+            # Batch all items for vectorized plotting
+            taken_px, taken_py, taken_colors, taken_sizes = [], [], [], []
+            not_taken_px, not_taken_py, not_taken_colors, not_taken_sizes = [], [], [], []
+            
             for i in visible_nodes_indices:
                 if i in self.items:
                     for k, item in enumerate(self.items[i]):
@@ -242,11 +251,29 @@ class TTPInstance:
                         py = self.nodes[i][1] - item_base_offset - (k * item_spacing)
                         
                         is_taken = item['id'] in collected_set
-                        edge = 'red' if is_taken else 'none'
-                        lw = 2.5 if is_taken else 0
-                        alpha = 1.0 if is_taken else 0.4
                         
-                        ax.scatter(px, py, c=[color], s=size, edgecolors=edge, linewidths=lw, alpha=alpha, zorder=4)
+                        if is_taken:
+                            taken_px.append(px)
+                            taken_py.append(py)
+                            taken_colors.append(color)
+                            taken_sizes.append(size)
+                        else:
+                            not_taken_px.append(px)
+                            not_taken_py.append(py)
+                            not_taken_colors.append(color)
+                            not_taken_sizes.append(size)
+            
+            # Plot all not-taken items in one call
+            if not_taken_px:
+                ax.scatter(not_taken_px, not_taken_py, c=not_taken_colors, s=not_taken_sizes, 
+                          edgecolors='none', linewidths=0, alpha=0.4, zorder=4)
+            
+            # Plot all taken items in one call
+            if taken_px:
+                ax.scatter(taken_px, taken_py, c=taken_colors, s=taken_sizes, 
+                          edgecolors='red', linewidths=2.5, alpha=1.0, zorder=4)
+    
+        if verbose: print("Adding legends and titles...")
 
         # Légende et Titre
         coll_set = set(collected_items) if collected_items else set()
@@ -268,6 +295,8 @@ class TTPInstance:
         # )
         title_text = f"{title} | {objective_name} Solution | Villes: {limit} | Items: {len(coll_set)}/{len(all_p)} | SCORE FINAL: {real_score:.2f}"
         ax.set_title(title_text, fontsize=14, fontweight='bold')
+
+        if verbose: print("Calculating detailed formula...")
         
         total_time = 0.0
         total_dist = 0.0
@@ -331,6 +360,8 @@ class TTPInstance:
                 f"- SCORE = {int(total_profit)} (profits) - {fmt(cost)} (coût) = {fmt(real_score)}"
             )
         ax.text(0.02, 0.02, formula_text, transform=ax.transAxes, fontsize=9, verticalalignment='bottom', bbox=dict(boxstyle='round,pad=0.8', facecolor='lightyellow', alpha=0.5, edgecolor='gray'), family='monospace', zorder=10)
+
+        if verbose: print("Finalizing plot...")
         
         sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
         cbar = fig.colorbar(sm, ax=ax, fraction=0.03, pad=0.01)
@@ -340,8 +371,11 @@ class TTPInstance:
         ax.set_ylim(min(Y) - margin, max(Y) + margin)
         
         plt.tight_layout(pad=0.5)
+        if verbose: print("Saving plot...")
         plt.savefig(f"{self.name}_solution_plot.png", dpi=100)
-        plt.show()
+        if verbose: print("Showing plot...")
+        if show:
+            plt.show()
 
     
     def __str__(self):

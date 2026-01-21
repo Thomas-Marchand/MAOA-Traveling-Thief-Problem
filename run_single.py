@@ -67,3 +67,8 @@ for name, dt, k_score, t_score in results:
     print(f"{name:<30} | {dt:12.4f} | {k_score:30.4f} | {t_score:30.4f}")
 
 print("="*111)
+
+# plot
+# instance.plot_solution(tour_rnd, items_rnd, title="Heuristic Method: Random Tour + Random Packing (TTP)", sub_nodes_count=None, base_height=48, full_detail=True, objective='ttp', verbose=True)
+# instance.plot_solution(tour_strip, items_strip, title="Heuristic Method: Strip Tour + Dist/Profit/Weight Ratio Packing (TTP)", sub_nodes_count=None, base_height=96, full_detail=True, objective='ttp', show=False, verbose=True)
+# instance.plot_solution(tour_z_order, items_z_order, title="Heuristic Method: Z-Order Tour + Dist/Profit/Weight Ratio Packing (TTP)", sub_nodes_count=None, base_height=48, full_detail=True, objective='ttp', verbose=True)
