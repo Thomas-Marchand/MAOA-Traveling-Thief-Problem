@@ -223,7 +223,7 @@ class TTPInstance:
             ax.text(X[i], Y[i] + node_label_offset, str(i+1), fontsize=10, ha='center', color='navy', fontweight='bold')
         
 
-        # Items (mapping couleur/taille) - VECTORIZED for performance
+        # Items (mapping couleur/taille) - VECTORIZED
         if verbose: print("Plotting items...")
         collected_set = set(collected_items) if collected_items else set()
         all_p = [it['p'] for n_idx, it_list in self.items.items() for it in it_list if n_idx < limit]
@@ -236,7 +236,7 @@ class TTPInstance:
             max_w = max(all_w)
             w_range = max_w - min_w if max_w > min_w else 1
 
-            # Batch all items for vectorized plotting
+            # Batch item pour optimisation
             taken_px, taken_py, taken_colors, taken_sizes = [], [], [], []
             not_taken_px, not_taken_py, not_taken_colors, not_taken_sizes = [], [], [], []
             
@@ -263,15 +263,10 @@ class TTPInstance:
                             not_taken_colors.append(color)
                             not_taken_sizes.append(size)
             
-            # Plot all not-taken items in one call
             if not_taken_px:
-                ax.scatter(not_taken_px, not_taken_py, c=not_taken_colors, s=not_taken_sizes, 
-                          edgecolors='none', linewidths=0, alpha=0.4, zorder=4)
-            
-            # Plot all taken items in one call
+                ax.scatter(not_taken_px, not_taken_py, c=not_taken_colors, s=not_taken_sizes, edgecolors='none', linewidths=0, alpha=0.4, zorder=4)
             if taken_px:
-                ax.scatter(taken_px, taken_py, c=taken_colors, s=taken_sizes, 
-                          edgecolors='red', linewidths=2.5, alpha=1.0, zorder=4)
+                ax.scatter(taken_px, taken_py, c=taken_colors, s=taken_sizes, edgecolors='red', linewidths=1, alpha=1.0, zorder=4)
     
         if verbose: print("Adding legends and titles...")
 

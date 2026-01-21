@@ -7,6 +7,16 @@ import time
 
 
 # ---=== TOUR ===---
+
+def tour_random(instance):
+    """ Random Tour """
+    tour = list(range(instance.dimension))
+    cities_to_shuffle = tour[1:]
+    random.shuffle(cities_to_shuffle)
+    tour[1:] = cities_to_shuffle
+    return tour
+
+
 def tour_nearest_neighbor(instance, verbose=False):
     """ Nearest Neighbor Heuristic """
     n = instance.dimension
@@ -25,33 +35,34 @@ def tour_nearest_neighbor(instance, verbose=False):
 
 
 def tour_strip(instance):
-    """ Sorts by X, splits into sqrt(N) strips, alternates up/down movement. O(N log N) """
+    """ Trie par 1 coordonnée (X ou Y), divise en sqrt(N) bandes, alterne le sens de parcours. Prend le meilleur des 2 dimensions. O(N log N)."""
     n = instance.dimension
-    # keep original indices
     cities = [{'id': i, 'x': instance.nodes[i][0], 'y': instance.nodes[i][1]} for i in range(n)]
-    cities.sort(key=lambda c: c['x']) # sort by X
-
+    citiesX = sorted(cities, key=lambda c: c['x'])
+    citiesY = sorted(cities, key=lambda c: c['y'])
     num_strips = int(math.sqrt(n))
     if num_strips < 1: num_strips = 1
-    
-    chunk_size = math.ceil(n / num_strips) # size of each strip
-    
-    tour = []
+    chunk_size = math.ceil(n / num_strips) # taille de chaque bande
+    tourX = []
+    tourY = []
     for i in range(num_strips):
         start = i * chunk_size
         end = start + chunk_size
-        strip = cities[start:end]
-        if not strip: break
-
-        # sort by Y
+        stripX = citiesX[start:end]
+        stripY = citiesY[start:end]
+        if not stripX: break
+        # sort l'autre dimension
         if i % 2 == 0: # up
-            strip.sort(key=lambda c: c['y'])
+            stripX.sort(key=lambda c: c['y'])
+            stripY.sort(key=lambda c: c['x'])
         else: # down
-            strip.sort(key=lambda c: c['y'], reverse=True)
-            
-        tour.extend([c['id'] for c in strip])
+            stripX.sort(key=lambda c: c['y'], reverse=True)
+            stripY.sort(key=lambda c: c['x'], reverse=True)
+        tourX.extend([c['id'] for c in stripX])
+        tourY.extend([c['id'] for c in stripY])
     
-    return tour
+    distX, distY = instance.tour_dist(tourX), instance.tour_dist(tourY)
+    return tourX if distX < distY else tourY
 
 
 def tour_z_order(instance):
@@ -137,6 +148,22 @@ def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
 
 
 # ---=== ITEMS ===---
+
+def items_random(instance):
+    """ Retourne une sélection aléatoire d'items """
+    collected = set()
+    current_weight = 0
+    all_items = []
+    for node_idx, items in instance.items.items():
+        for it in items:
+            all_items.append(it)
+    random.shuffle(all_items) # Random
+    for it in all_items:
+        if current_weight + it['w'] <= instance.capacity:
+            collected.add(it['id'])
+            current_weight += it['w']
+    return collected
+
 def items_profit_weight_ratio(instance, verbose=False):
     """ Retourne la section des items triés par ratio profit/poids """
     collected = set()
@@ -258,31 +285,16 @@ def items_bitflip(instance, tour, collected_items_list, algo_type='ttp', Kw=None
 
 
 
-# FULL SOLVE (both tour + items)
+#  ---=== SOLVE (TOUR + ITEMS) ===---
 
 def solve_random(instance):
-    """ Random et Greedy packing """
-    tour = list(range(instance.dimension))
-    cities_to_shuffle = tour[1:]
-    random.shuffle(cities_to_shuffle)
-    tour[1:] = cities_to_shuffle
-    collected = set()
-    current_weight = 0
-    all_items = []
-    for node_idx, items in instance.items.items():
-        for it in items:
-            all_items.append(it)
-    random.shuffle(all_items) # Random
-    # all_items.sort(key=lambda x: x['p']/x['w'], reverse=True) # Greedy
-    for it in all_items:
-        if current_weight + it['w'] <= instance.capacity:
-            collected.add(it['id'])
-            current_weight += it['w']
-    return tour, collected
+    """ Random Tour + Random Packing """
+    tour = tour_random(instance)
+    items = items_random(instance)
+    return tour, items
 
-# Brute force (Enumeration complète)
 def solve_brute_force(instance, limit_nodes=None, verbose=True, objective='ttp', Kw=None):
-    """ Tries all possible tours and item selections. O(n! * 2^m), n=cities, m=items """
+    """ Essaye toutes les combinaisons de tours et de sélections d'items. O(n! * 2^m), n=villes, m=items """
     if verbose: print(f"\n--- Lancement Brute Force ({objective.upper()}) sur {instance.dimension} villes ---")
 
     if limit_nodes is None:
