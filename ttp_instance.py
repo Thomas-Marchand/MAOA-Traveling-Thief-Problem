@@ -233,10 +233,16 @@ class TTPInstance:
                 mid_y = (start[1] + end[1]) / 2
                 
                 if limit <= 10 or full_detail: # detailed
-                    label = f"d:{fmt(dist)}\nw:{acc_weight}\nv:{speed:.2f}\nt:{time_cost:.1f}"
+                    if objective == 'kctsp':
+                        label = f"d:{fmt(dist)}\nw:{acc_weight}\nct:{fmt(dist * acc_weight * Kw)}"
+                    else:  # 'ttp'
+                        label = f"d:{fmt(dist)}\nw:{acc_weight}\nv:{speed:.2f}\nt:{time_cost:.1f}"
                     fontsize = 8
                 elif limit <= 30: # medium
-                    label = f"{fmt(dist)}|{acc_weight}\n{time_cost:.1f}"
+                    if objective == 'kctsp':
+                        label = f"{fmt(dist)}|{acc_weight}|{fmt(dist * acc_weight * Kw)}"
+                    else:  # 'ttp'
+                        label = f"{fmt(dist)}|{acc_weight}|{time_cost:.1f}"
                     fontsize = 7
                 else: # minimal
                     label = f"{fmt(dist)}"
@@ -383,7 +389,7 @@ class TTPInstance:
                 f"- Coût Temps: {fmt(total_time)} × {fmt(self.renting_ratio)} = {fmt(total_time * self.renting_ratio)}\n"
                 f"- SCORE = {int(total_profit)} (profits) - {fmt(cost)} (coût) = {fmt(real_score)}"
             )
-        ax.text(0.02, 0.02, formula_text, transform=ax.transAxes, fontsize=9, verticalalignment='bottom', bbox=dict(boxstyle='round,pad=0.8', facecolor='lightyellow', alpha=0.5, edgecolor='gray'), family='monospace', zorder=10)
+        ax.text(0.07, 0.72, formula_text, transform=ax.transAxes, fontsize=9, verticalalignment='bottom', bbox=dict(boxstyle='round,pad=0.8', facecolor='lightyellow', alpha=0.5, edgecolor='gray'), family='monospace', zorder=10)
 
         if verbose: print("Finalizing plot...")
         
