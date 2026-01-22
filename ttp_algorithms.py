@@ -177,11 +177,6 @@ def tour_z_order(instance):
 
 def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
     """ Génère un tour avec NN puis l'améliore avec 2-Opt (décroisement des arêtes)"""
-    if not tour:
-        tour = nearest_neighbor_tour(instance, verbose=verbose)
-    if tour[0] == tour[-1]: # normalement pas besoin
-        tour.pop()
-    
     n = len(tour)
     improved = True
     iteration = 0
@@ -192,7 +187,7 @@ def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
         iteration += 1
         for i in range(1, n - 1): # ville 0 fixe
             if verbose:
-                print(f"2-Opt It {iteration:2d}, {time.time() - start_time:.1f}/{max_time_sec}s, {i:2d}/{n-2}        \r", end="")
+                print(f"2-Opt It {iteration:2d}, {time.time() - start_time:.1f}/{max_time_sec:.1f}s, {i:2d}/{n-2}        \r", end="")
             for j in range(i + 1, n):
                 if j - i == 1: continue # arêtes adjacentes
                 
@@ -208,11 +203,10 @@ def tour_2opt(instance, tour, max_time_sec=60, verbose=False):
                 if d_new < d_current:
                     tour[i:j+1] = reversed(tour[i:j+1]) # swap i et j
                     improved = True
-                    break # on repart du début
-            if improved: break
-
-        if time.time() - start_time >= max_time_sec:
-            improved = False
+                    # break # on repart du début
+            # if improved: break
+            if time.time() - start_time >= max_time_sec:
+                return tour
 
     return tour
 
@@ -435,7 +429,7 @@ def items_bitflip(instance, tour, collected_items_list, algo_type='ttp', Kw=None
         
         for i, item in enumerate(all_items_refs):
             if verbose:
-                print(f"Bitflip It {iteration_count}, {time.time() - start_time:.1f}/{max_time_sec}s - Item {i+1}/{len(all_items_refs)} - Best: {best_score:.2f}           \r", end="")
+                print(f"Bitflip It {iteration_count}, {time.time() - start_time:.1f}/{max_time_sec:.1f}s - Item {i+1}/{len(all_items_refs)} - Best: {best_score:.2f}           \r", end="")
             item_id = item['id']
             original_state_in = item_id in current_collected
             
@@ -984,7 +978,7 @@ def solve_sa(instance, initial_tour, initial_items=None, iterations=None, max_ti
         
         T = T_start * (T_end / T_start) ** progress
         
-        if verbose and iteration % max(1, estimated_iterations // 20) == 0: # Prints 20 times
+        if verbose and iteration % max(1, estimated_iterations // 1000) == 0:
             if time_based:
                 print(f"It {iteration} - {elapsed:.2f}/{max_time_sec:.2f}s - T={T:.4f} - Current: {score:.2f} - Best: {best_score:.2f}      \r", end="")
             else:
