@@ -15,9 +15,9 @@ from ttp_generator import TTPGenerator
 import ttp_algorithms
 
 # --- CONFIGURATION ---
-ITERATIONS_PER_CONFIG = 10
+ITERATIONS_PER_CONFIG = 5
 KW_KCTSP = 0.1
-TIME_CUTOFF = 10.0  # Time limit for most algorithms (timeout threshold)
+TIME_CUTOFF = 1.0  # Time limit for most algorithms (timeout threshold)
 SA_SET_TIME = 0.5  # Fixed time budget for Scenario 4 (SA experiments)
 TIMEOUT_THRESHOLD = 1.1  # If algorithm takes > x times of TIME_CUTOFF, skip on larger instances
 FIXED_ITEMS_RATIO = 1 # Items = Cities * 1
@@ -31,7 +31,7 @@ DIRS = {
 # --- HARDCODED SIZES FOR EACH SCENARIO ---
 SCENARIO_SIZES = {
     "1.1": [5, 6, 7, 8, 9, 10, 15, 20, 50, 100, 200, 500, 1000, 2000],
-    "1.2": [10, 20, 50, 100, 200, 500, 1000],
+    "1.2": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000],
     "2.1": [100, 500, 1000],
     "2.2": [100, 500, 1000],
     "3.1": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20],
@@ -321,6 +321,7 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
             #     return calc_score(inst, t, items), time.time() - s
             # algos['NN -> Dist P/W'] = nn_distpw
 
+
             # BitFlip
             algos['NN -> No Items -> BitFlip'] = lambda i: run_bitflip_chain(i, 'none')
             algos['NN -> P/W -> BitFlip'] = lambda i: run_bitflip_chain(i, 'pw')
@@ -353,9 +354,25 @@ def get_scenario_algorithms(scenario_id, mode='ttp'):
                 rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
                 items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
                 return calc_score(inst, t, items), time.time() - s
+
+            def run_bitflip_chain_ff(inst, item_strategy):
+                s = time.time()
+                t = ttp_algorithms.tour_farthest_insertion(inst)
+                items = set()
+                
+                if item_strategy == 'pw':
+                    items = ttp_algorithms.items_profit_weight_ratio(inst)
+                elif item_strategy == 'distpw':
+                    items = ttp_algorithms.items_dist_profit_weight_ratio(inst, t)
+                
+                rem = max(0.5, TIME_CUTOFF - (time.time() - s)) # Ensure budget
+                items = ttp_algorithms.items_bitflip(inst, t, list(items), algo_type=mode, Kw=KW_KCTSP, max_time_sec=rem)
+                return calc_score(inst, t, items), time.time() - s
             
             algos['Strip -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_strip(i, 'distpw')
             algos['Z-Order -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_z_order(i, 'distpw')
+            algos['FF -> Dist P/W -> BitFlip'] = lambda i: run_bitflip_chain_ff(i, 'distpw')
+            algos['FF -> P/W -> BitFlip'] = lambda i: run_bitflip_chain_ff(i, 'pw')
 
     # --- SCENARIO 3: PLNE ---
     elif scenario_id == '3.1':
@@ -716,6 +733,8 @@ def get_styling(algo_name, scenario_id):
             'NN -> No Items -> BitFlip': ('#d62728', '--', 'D'),  # Red, dashed, diamond
             'NN -> P/W -> BitFlip': ('#2ca02c', '--', 'v'),  # Green, dashed, triangle down
             'NN -> Dist P/W -> BitFlip': ('#9467bd', '--', 'P'),  # Purple, dashed, plus
+            'FF -> P/W -> BitFlip': ('#e377c2', '--', 'x'),  # Pink, dashed, x
+            'FF -> Dist P/W -> BitFlip': ('#8c564b', '--', '+'),  # Brown, dashed, plus
             'Strip -> Dist P/W -> BitFlip': ('#17becf', '--', 'h'),  # Cyan, dashed, hexagon
             'Z-Order -> Dist P/W -> BitFlip': ('#ffbb78', '--', '*'),  # Light orange, dashed, star
         }
@@ -844,7 +863,7 @@ def plot_results():
                 if v is not None:
                     x_clean.append(sizes[i])
                     # Replace 0 with small value (0.0001) for log scale plotting
-                    y_clean.append(max(v, 0.0001))
+                    y_clean.append(max(v, 0.0000001))
                     y25_clean.append(max(d['time_25'][i] if d['time_25'][i] is not None else 0.0001, 0.0001))
                     y75_clean.append(max(d['time_75'][i] if d['time_75'][i] is not None else 0.0001, 0.0001))
             

@@ -7,11 +7,11 @@ from ttp_instance import TTPInstance
 # --- CONFIGURATION ---
 INSTANCES = [
     "data/a280_n1395_uncorr-similar-weights_05.ttp",
-    "data/fnl4461_n44600_uncorr_10.ttp",
-    "data/pla33810_n338090_uncorr_10.ttp"
+    # "data/fnl4461_n44600_uncorr_10.ttp",
+    # "data/pla33810_n338090_uncorr_10.ttp"
 ]
 
-GLOBAL_TIME_LIMIT = 300.0 # Limit per instance per configuration (seconds)
+GLOBAL_TIME_LIMIT = 1.0 # Limit per instance per configuration (seconds)
 
 # Kw parameter for KCTSP scoring
 Kw_VAL = 0.00000001 # 1e-8
@@ -101,7 +101,7 @@ for file_path in INSTANCES:
         # + BitFlip
         (['bitflip'], [1.0]),
         # + 2-Opt + BitFlip
-        (['2opt', 'bitflip'], [0.5, 1.0]),
+        # (['2opt', 'bitflip'], [0.5, 1.0]),
         # + 2-Opt + BitFlip + SA
         (['2opt', 'bitflip', 'sa'], [0.2, 0.5, 1.0]) # 20% 2opt, 30% BF, 50% SA
     ]
@@ -169,11 +169,11 @@ for file_path in INSTANCES:
     t_nn_2opt = t_nn_dpw + (time.time() - t0)
     record_result("NN & Dist P/W + 2-Opt", t_nn_2opt, t_nn_2opt, tour_nn_2opt, items_nn_dpw)
 
-    # + Dist P/W again
-    t0 = time.time()
-    items_nn_2opt_dpw = algos.items_dist_profit_weight_ratio(instance, tour_nn_2opt)
-    t_nn_2opt_dpw = t_nn_2opt + (time.time() - t0)
-    record_result("NN & Dist P/W + 2-Opt + Dist P/W", t_nn_2opt_dpw, t_nn_2opt_dpw, tour_nn_2opt, items_nn_2opt_dpw)
+    # # + Dist P/W again
+    # t0 = time.time()
+    # items_nn_2opt_dpw = algos.items_dist_profit_weight_ratio(instance, tour_nn_2opt)
+    # t_nn_2opt_dpw = t_nn_2opt + (time.time() - t0)
+    # record_result("NN & Dist P/W + 2-Opt + Dist P/W", t_nn_2opt_dpw, t_nn_2opt_dpw, tour_nn_2opt, items_nn_2opt_dpw)
 
     for steps_algos, ratios in chain_configs:
         res_k = run_optimization_chain("NN & Dist P/W", tour_nn, items_nn_dpw, t_nn_dpw, steps_algos, ratios, 'kctsp')
@@ -228,11 +228,11 @@ for file_path in INSTANCES:
     t_ff_2opt = t_ff_dpw + (time.time() - t0)
     record_result("FF & Dist P/W + 2-Opt", t_ff_2opt, t_ff_2opt, tour_ff_2opt, items_ff_dpw)
 
-    # + Dist P/W again
-    t0 = time.time()
-    items_ff_2opt_dpw = algos.items_dist_profit_weight_ratio(instance, tour_ff_2opt)
-    t_ff_2opt_dpw = t_ff_2opt + (time.time() - t0)
-    record_result("FF & Dist P/W + 2-Opt + Dist P/W", t_ff_2opt_dpw, t_ff_2opt_dpw, tour_ff_2opt, items_ff_2opt_dpw)
+    # # + Dist P/W again
+    # t0 = time.time()
+    # items_ff_2opt_dpw = algos.items_dist_profit_weight_ratio(instance, tour_ff_2opt)
+    # t_ff_2opt_dpw = t_ff_2opt + (time.time() - t0)
+    # record_result("FF & Dist P/W + 2-Opt + Dist P/W", t_ff_2opt_dpw, t_ff_2opt_dpw, tour_ff_2opt, items_ff_2opt_dpw)
 
     # Reuse same chain configs as NN
     for steps_algos, ratios in chain_configs:
